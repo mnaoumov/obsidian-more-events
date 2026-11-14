@@ -4,8 +4,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { CanvasMenuPosition } from '../../../api.d.ts';
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
@@ -39,7 +39,7 @@ export interface CanvasMenuEventsComponentConstructorParams {
  * The menus of a node, an edge and a selection are not this one: Obsidian triggers its own undocumented
  * `canvas:node-menu`, `canvas:edge-menu` and `canvas:selection-menu` for those.
  */
-export class CanvasMenuEventsComponent extends Component implements MenuAnnouncer {
+export class CanvasMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**

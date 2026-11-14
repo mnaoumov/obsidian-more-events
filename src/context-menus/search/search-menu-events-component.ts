@@ -5,8 +5,8 @@ import type {
   View
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import { SEARCH_RESULTS_MENU_EVENT_NAME } from '../../api/more-events-api.ts';
 
@@ -34,7 +34,7 @@ export interface SearchMenuEventsComponentConstructorParams {
  * own **Bookmarks** core plugin subscribes to it (`app.js:151696` in 1.15.0), which is why it is stable enough to
  * relay.
  */
-export class SearchMenuEventsComponent extends Component {
+export class SearchMenuEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /**

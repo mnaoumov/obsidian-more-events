@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -37,7 +37,7 @@ export interface VaultMenuEventsComponentConstructorParams {
  * listener shows the vault switcher through `Menu.forEvent` too, but only `contextmenu` paths are recorded, so that
  * dropdown never reaches this announcer.
  */
-export class VaultMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class VaultMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

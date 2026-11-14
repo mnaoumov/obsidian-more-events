@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { CalloutMenuItem } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -41,7 +41,7 @@ export interface CalloutMenuEventsComponentConstructorParams {
  * `getType` reads it (`:176460`). A callout in an editor that is not a Markdown view's, such as a canvas card's,
  * is not announced.
  */
-export class CalloutMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class CalloutMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

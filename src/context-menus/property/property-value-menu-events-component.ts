@@ -4,8 +4,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { PropertyValueMenuItem } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -57,7 +57,7 @@ interface MetadataEditorViewLike {
  * That row's entry gives the key as written, which the row's `data-property-key` does not (it is lowercased,
  * `:107288`). A properties editor outside every leaf, such as a hover popover's, is not announced.
  */
-export class PropertyValueMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class PropertyValueMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

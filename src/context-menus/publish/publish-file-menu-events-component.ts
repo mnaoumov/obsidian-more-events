@@ -7,8 +7,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -54,7 +54,7 @@ const PUBLISH_SECTION_KEYS: readonly PublishSectionKey[] = ['sectionChanged', 's
  * rows are kept by the dialog's three file lists, and the dialog by the plugin, so the row's own change is handed over
  * rather than anything read off the page.
  */
-export class PublishFileMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class PublishFileMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

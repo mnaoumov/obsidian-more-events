@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -29,7 +29,7 @@ export interface PdfThumbnailMenuEventsComponentConstructorParams {
  * That menu is recognized by the listener's element, which is still `evt.currentTarget` while it is shown,
  * and the page by the thumbnail's `data-page-number`, which is what Obsidian reads too.
  */
-export class PdfThumbnailMenuEventsComponent extends Component implements MenuAnnouncer {
+export class PdfThumbnailMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**

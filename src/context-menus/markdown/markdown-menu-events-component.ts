@@ -7,8 +7,8 @@ import type {
   TFile
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import {
   MARKDOWN_PROPERTIES_MENU_EVENT_NAME,
@@ -48,7 +48,7 @@ export interface MarkdownMenuEventsComponentConstructorParams {
  * Obsidian passes the viewport menu a fourth argument, the part of the view that was clicked, and it is `'gutter'` at
  * every call site; it is not relayed, so a later value can still be appended as a new argument with a meaning.
  */
-export class MarkdownMenuEventsComponent extends Component {
+export class MarkdownMenuEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /**

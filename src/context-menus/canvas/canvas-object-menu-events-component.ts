@@ -10,8 +10,8 @@ import type {
 } from 'obsidian';
 import type { NodeSide } from 'obsidian/canvas.d.ts';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type {
   CanvasMenuPosition,
@@ -77,7 +77,7 @@ export interface CanvasObjectMenuEventsComponentConstructorParams {
  * the leaf holding the **Canvas** view and `getData()` copies. The leaf is the canvas's own `view.leaf`, so a canvas
  * in a hover popover is announced too.
  */
-export class CanvasObjectMenuEventsComponent extends Component {
+export class CanvasObjectMenuEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /**

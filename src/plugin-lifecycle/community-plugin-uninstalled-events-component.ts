@@ -1,7 +1,7 @@
 import type { App } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { invokeAsyncSafely } from '@mnaoumov/typescript-lib/async';
-import { Component } from 'obsidian';
 
 import { COMMUNITY_PLUGIN_UNINSTALLED_EVENT_NAME } from '../api/more-events-api.ts';
 
@@ -23,7 +23,7 @@ interface InstalledPluginSnapshot {
 /**
 Diffs installed manifests, independently of whether each plugin is enabled.
 */
-export class CommunityPluginUninstalledEventsComponent extends Component {
+export class CommunityPluginUninstalledEventsComponent extends ComponentEx {
   private readonly app: App;
   private readonly installed = new Map<string, InstalledPluginSnapshot>();
   private isActive = false;

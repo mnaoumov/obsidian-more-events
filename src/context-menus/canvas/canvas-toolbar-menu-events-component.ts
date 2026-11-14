@@ -4,8 +4,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { PositionedMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -60,7 +60,7 @@ type CanvasToolbarMenuEventName =
  * Every menu acts on the canvas's current selection, so each event hands over a copy of it. Only canvas leaves are
  * searched, so a canvas in a hover popover is not announced.
  */
-export class CanvasToolbarMenuEventsComponent extends Component implements PositionedMenuAnnouncer {
+export class CanvasToolbarMenuEventsComponent extends ComponentEx implements PositionedMenuAnnouncer {
   private readonly app: App;
 
   /**

@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -36,7 +36,7 @@ export interface PdfPageMenuEventsComponentConstructorParams {
  * dispatching. The menu is recognized by the viewer container being on the event's recorded path, and the page by
  * the `.page` element on that path, whose `data-page-number` is what Obsidian reads too.
  */
-export class PdfPageMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class PdfPageMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

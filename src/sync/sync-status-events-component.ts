@@ -3,8 +3,8 @@ import type {
   EventRef
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { SyncStatus } from '../api/more-events-api.ts';
 
@@ -76,7 +76,7 @@ interface SyncPluginWrapper {
  * the sync loop under way may still fire one afterwards, so nothing is announced while `enabled` is `false`. The
  * manager's `change` takes a fresh baseline on a re-enable, which is announced from its next real transition.
  */
-export class SyncStatusEventsComponent extends Component {
+export class SyncStatusEventsComponent extends ComponentEx {
   private readonly app: App;
   private lastStatus: null | SyncStatus = null;
 

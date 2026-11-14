@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { PdfOutlineMenuItem } from '../../../api.d.ts';
 import type {
@@ -38,7 +38,7 @@ export interface PdfOutlineMenuEventsComponentConstructorParams {
  * case. Either way the item is found by matching that element against the outline's `allItems`. No menu is shown
  * for an item whose page cannot be resolved, so the item's cached page number is set whenever one is.
  */
-export class PdfOutlineMenuEventsComponent extends Component implements DeferredMenuAnnouncer, MenuAnnouncer {
+export class PdfOutlineMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer, MenuAnnouncer {
   private readonly app: App;
 
   /**

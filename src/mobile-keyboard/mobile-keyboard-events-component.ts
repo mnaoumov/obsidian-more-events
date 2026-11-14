@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type {
   MobileKeyboardHiddenEventName,
@@ -54,7 +54,7 @@ Relays the mobile app's native keyboard notifications, without a patch.
 The native bridge copies its data onto a plain `Event` dispatched on `window`, so the payload is read off the
 event's own properties and copied, defaulting what is missing rather than passing an undefined through.
 */
-export class MobileKeyboardEventsComponent extends Component {
+export class MobileKeyboardEventsComponent extends ComponentEx {
   private readonly app: App;
   private readonly win: Window;
 

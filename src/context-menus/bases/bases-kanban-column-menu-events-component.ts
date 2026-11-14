@@ -5,8 +5,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { BasesKanbanColumnMenuItem } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -76,7 +76,7 @@ interface BasesKanbanViewLike {
  * The column's group comes from the board view itself, whose `columns` hold every column element and its group.
  * The view is reached from a `bases` leaf as `view.controller.view`, so a base embedded in a note is not announced.
  */
-export class BasesKanbanColumnMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class BasesKanbanColumnMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

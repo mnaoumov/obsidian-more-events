@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { SidebarSide } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -29,7 +29,7 @@ export interface SidebarToggleMenuEventsComponentConstructorParams {
  * with **Left sidebar** and **Ribbon**, or **Right sidebar**. `Menu.forEvent` shows the menu on a later task,
  * so it is recognized by the button being on the event's recorded path.
  */
-export class SidebarToggleMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class SidebarToggleMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

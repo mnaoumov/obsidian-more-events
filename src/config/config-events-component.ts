@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import { CONFIG_CHANGED_EVENT_NAME } from '../api/more-events-api.ts';
 
@@ -17,7 +17,7 @@ export interface ConfigEventsComponentConstructorParams {
 /**
 Relays native vault configuration changes, without patching setters.
 */
-export class ConfigEventsComponent extends Component {
+export class ConfigEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /** Creates the observer.

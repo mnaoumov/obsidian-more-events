@@ -1,6 +1,6 @@
 import type { App } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import { INDEX_READY_EVENT_NAME } from '../api/more-events-api.ts';
 
@@ -17,7 +17,7 @@ export interface IndexReadyEventsComponentConstructorParams {
 /**
 Announces the first clean metadata cache after each component load.
 */
-export class IndexReadyEventsComponent extends Component {
+export class IndexReadyEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /** Creates the observer.

@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type {
   DeferredMenuAnnouncer,
@@ -81,7 +81,7 @@ interface SettingTabEntry {
  * `setParentElement(extraSettingsEl).showAtPosition(...)` and no event (`app.js:174684` in 1.15.0), so it is
  * recognized by that button sitting in one of the tab's plugin rows.
  */
-export class CommunityPluginMenuEventsComponent extends Component implements DeferredMenuAnnouncer, PositionedMenuAnnouncer {
+export class CommunityPluginMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer, PositionedMenuAnnouncer {
   private readonly app: App;
 
   /**

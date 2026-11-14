@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -49,7 +49,7 @@ export interface BookmarksMenuEventsComponentConstructorParams {
  * claimed the event, shows a menu offering **New group** straight from it (`app.js:189581`). That menu is
  * recognized by the listener's element, which is still `evt.currentTarget` while it is shown.
  */
-export class BookmarksMenuEventsComponent extends Component implements MenuAnnouncer {
+export class BookmarksMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**
