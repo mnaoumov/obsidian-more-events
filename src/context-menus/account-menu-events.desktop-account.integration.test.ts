@@ -1,11 +1,10 @@
 import type {
-  PublishPluginInstance,
-  SyncPluginInstance
+  SyncPluginInstance,
+  SyncView
 } from '@obsidian-typings/obsidian-public-latest';
 import type {
   EventRef,
-  Menu,
-  View
+  Menu
 } from 'obsidian';
 import type { CdpConnection } from 'obsidian-integration-testing';
 
@@ -72,37 +71,6 @@ interface MenuRecord {
 }
 
 /**
- * The **Publish changes** dialog, as far as this suite drives it.
- */
-interface PublishTestModal {
-  readonly close: () => void;
-  readonly reviewChangesSection: null | PublishTestReviewChangesSection;
-}
-
-/**
- * The core **Publish** plugin's instance, as far as this suite drives it.
- */
-// TODO: Drop these members once `obsidian-typings` declares them on `PublishPluginInstance`.
-interface PublishTestPluginInstance extends PublishPluginInstance {
-  readonly modal: null | PublishTestModal;
-  readonly openModal: () => void;
-}
-
-/**
- * The dialog's list of files the site does not have yet.
- */
-interface PublishTestReviewChangesSection {
-  readonly sectionNew: PublishTestSection;
-}
-
-/**
- * One of the dialog's file lists, with its rows by path.
- */
-interface PublishTestSection {
-  readonly files: Record<string, TestTreeItem | undefined>;
-}
-
-/**
  * What a pause and a resume of Sync announced.
  */
 interface SyncPauseRecord {
@@ -126,47 +94,13 @@ interface SyncStatusRecord extends MenuRecord {
 }
 
 /**
- * The core **Sync** plugin's instance, as far as this suite drives it.
+ * The core **Sync** plugin's instance, with the pause and event members `obsidian-typings` does not declare.
  */
-// TODO: Drop these members once `obsidian-typings` declares them on `SyncPluginInstance`.
 interface SyncTestPluginInstance extends SyncPluginInstance {
   readonly getPause: () => boolean;
-  readonly getStatus: () => string;
   readonly offref: (eventRef: EventRef) => void;
   readonly on: (name: 'status-change', callback: () => unknown) => EventRef;
-  readonly serverFiles: Record<string, SyncTestServerFile | undefined>;
   readonly setPause: (isPaused: boolean) => void;
-  readonly statusIconEl: HTMLElement | null;
-}
-
-/**
- * A file the Sync server holds.
- */
-interface SyncTestServerFile {
-  readonly deleted?: boolean;
-}
-
-/**
- * The **Sync history** view's tree, as far as this suite drives it.
- */
-interface SyncTestTree {
-  readonly clearSelectedDoms: () => void;
-}
-
-/**
- * The **Sync history** view, as far as this suite drives it.
- */
-interface SyncTestView extends View {
-  readonly fileItems: Record<string, TestTreeItem | undefined>;
-  readonly tree: SyncTestTree;
-  readonly updateRecentChanges: () => Promise<void>;
-}
-
-/**
- * An item of a tree the suite clicks.
- */
-interface TestTreeItem {
-  readonly selfEl: HTMLElement;
 }
 
 interface VaultCleanup {
@@ -536,7 +470,7 @@ async function rightClickPublishRow(): Promise<MenuRecord> {
     async callback({ app, lib, notePath, PUBLISH_FILE_MENU_EVENT_NAME: eventName }): Promise<MenuRecord> {
       const { clickMouse, waitUntil } = lib;
       const WAIT_TIMEOUT_IN_MS = 60_000;
-      const publish = app.internalPlugins.getEnabledPluginById('publish') as null | PublishTestPluginInstance;
+      const publish = app.internalPlugins.getEnabledPluginById('publish');
       if (!publish) {
         throw new Error('The Publish core plugin is not enabled');
       }
@@ -547,7 +481,7 @@ async function rightClickPublishRow(): Promise<MenuRecord> {
       publish.openModal();
       await waitUntil({
         message: 'the suite\'s note to be listed as new in the Publish changes dialog',
-        predicate: () => (publish.modal?.reviewChangesSection?.sectionNew.files[notePath]?.selfEl.getBoundingClientRect().height ?? 0) > 0,
+        predicate: () => (publish.modal?.reviewChangesSection.sectionNew.files[notePath]?.selfEl.getBoundingClientRect().height ?? 0) > 0,
         timeoutInMilliseconds: WAIT_TIMEOUT_IN_MS
       });
 
@@ -560,7 +494,7 @@ async function rightClickPublishRow(): Promise<MenuRecord> {
       });
 
       try {
-        const rect = publish.modal?.reviewChangesSection?.sectionNew.files[notePath]?.selfEl.getBoundingClientRect();
+        const rect = publish.modal?.reviewChangesSection.sectionNew.files[notePath]?.selfEl.getBoundingClientRect();
         if (!rect) {
           throw new Error('The note\'s row disappeared');
         }
@@ -614,7 +548,7 @@ async function rightClickSyncSelection(): Promise<MenuRecord> {
       }
       await leaf.setViewState({ active: true, type: 'sync' });
       await app.workspace.revealLeaf(leaf);
-      const view = leaf.view as SyncTestView;
+      const view = leaf.view as SyncView;
       await view.updateRecentChanges();
       await waitUntil({
         message: 'the suite\'s notes to be on screen in the Sync history view',

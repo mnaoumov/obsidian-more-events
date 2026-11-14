@@ -1,4 +1,8 @@
 import type {
+  PublishFileListSection,
+  PublishReviewChangesSection
+} from '@obsidian-typings/obsidian-public-latest';
+import type {
   App,
   Menu
 } from 'obsidian';
@@ -6,7 +10,6 @@ import type {
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { Component } from 'obsidian';
 
-import type { PublishChangeType } from '../../api/more-events-api.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
 import { PUBLISH_FILE_MENU_EVENT_NAME } from '../../api/more-events-api.ts';
@@ -27,63 +30,17 @@ export interface PublishFileMenuEventsComponentConstructorParams {
 }
 
 /**
- * The app, as far as reaching the core **Publish** plugin needs it.
+ * The **Publish changes** dialog as it may be before its review step is built: the step, and each of its file lists,
+ * can still be missing.
  */
-interface AppWithInternalPlugins {
-  readonly internalPlugins: InternalPlugins;
-}
-
-/**
- * The core plugin manager, as far as reaching the **Publish** plugin needs it.
- */
-interface InternalPlugins {
-  readonly getEnabledPluginById: (id: string) => null | PublishPluginInstance;
-}
-
-/**
- * How a row's file differs from the site (`app.js:166570` in 1.15.0).
- */
-interface PublishFileDiff {
-  readonly path: string;
-  readonly type: PublishChangeType;
-}
-
-/**
- * A file row of the **Publish changes** dialog (`app.js:165259` in 1.15.0).
- */
-interface PublishFileRow {
-  readonly diff: PublishFileDiff;
-  readonly selfEl: HTMLElement;
-}
-
-/**
- * The **Publish changes** dialog, as far as this menu needs it.
- */
-interface PublishModal {
-  readonly reviewChangesSection?: null | Readonly<Record<PublishSectionKey, null | PublishSection | undefined>>;
-}
-
-/**
- * The core **Publish** plugin's instance, as far as this menu needs it.
- */
-interface PublishPluginInstance {
-  /**
-   * The **Publish changes** dialog, built the first time it opens and kept (`app.js:166705` in 1.15.0).
-   */
-  readonly modal?: null | PublishModal;
-}
-
-/**
- * One of the dialog's three file lists, with its rows by path (`app.js:165520` in 1.15.0).
- */
-interface PublishSection {
-  readonly files: Readonly<Record<string, PublishFileRow>>;
+interface PartialPublishModal {
+  readonly reviewChangesSection?: null | Partial<Record<PublishSectionKey, null | PublishFileListSection>>;
 }
 
 /**
  * The dialog's three file lists (`app.js:165641`-`:165655` in 1.15.0).
  */
-type PublishSectionKey = 'sectionChanged' | 'sectionNew' | 'sectionUnchanged';
+type PublishSectionKey = keyof Pick<PublishReviewChangesSection, 'sectionChanged' | 'sectionNew' | 'sectionUnchanged'>;
 
 const PUBLISH_SECTION_KEYS: readonly PublishSectionKey[] = ['sectionChanged', 'sectionNew', 'sectionUnchanged'];
 
@@ -119,8 +76,8 @@ export class PublishFileMenuEventsComponent extends Component implements Deferre
    * @returns `true` when the right-click landed on a file row of the dialog.
    */
   public announceDeferredMenu(menu: Menu, _mouseEvent: MouseEvent, eventPath: readonly EventTarget[]): boolean {
-    const publish = castTo<AppWithInternalPlugins>(this.app).internalPlugins.getEnabledPluginById(PUBLISH_PLUGIN_ID);
-    const reviewChangesSection = publish?.modal?.reviewChangesSection;
+    const publish = this.app.internalPlugins.getEnabledPluginById(PUBLISH_PLUGIN_ID);
+    const reviewChangesSection = castTo<null | PartialPublishModal | undefined>(publish?.modal)?.reviewChangesSection;
     if (!reviewChangesSection) {
       return false;
     }

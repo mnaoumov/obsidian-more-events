@@ -1,3 +1,4 @@
+import type { SyncView } from '@obsidian-typings/obsidian-public-latest';
 import type {
   App,
   Menu
@@ -23,39 +24,6 @@ export interface SyncFilesMenuEventsComponentConstructorParams {
    * The Obsidian application instance.
    */
   readonly app: App;
-}
-
-/**
- * The **Sync history** view's tree, as far as its selection.
- */
-interface SyncTree {
-  readonly selectedDoms: ReadonlySet<SyncTreeItem>;
-}
-
-/**
- * One item of the **Sync history** view's tree, as far as this menu needs it. Group headers have no `sFile`.
- */
-interface SyncTreeItem {
-  readonly selfEl: HTMLElement;
-  readonly sFile?: SyncTreeItemFile;
-}
-
-/**
- * The remote file a **Sync history** item stands for.
- */
-interface SyncTreeItemFile {
-  readonly path: string;
-}
-
-/**
- * The **Sync history** view, as far as this menu needs it.
- */
-interface SyncView {
-  /**
-   * The file items on screen, by path (`app.js:169498` in 1.15.0).
-   */
-  readonly fileItems?: Readonly<Record<string, SyncTreeItem>>;
-  readonly tree?: SyncTree;
 }
 
 /**
@@ -91,9 +59,11 @@ export class SyncFilesMenuEventsComponent extends Component implements DeferredM
    */
   public announceDeferredMenu(menu: Menu, _mouseEvent: MouseEvent, eventPath: readonly EventTarget[]): boolean {
     for (const leaf of this.app.workspace.getLeavesOfType(SYNC_VIEW_TYPE)) {
-      const view = castTo<SyncView>(leaf.view);
+      // A view that has not opened yet has neither member.
+      const view = castTo<Partial<SyncView>>(leaf.view);
       const selectedDoms = view.tree?.selectedDoms;
-      const item = Object.values(view.fileItems ?? {}).find((fileItem) => eventPath.includes(fileItem.selfEl));
+      const fileItems = Object.values(view.fileItems ?? {});
+      const item = fileItems.find((fileItem) => eventPath.includes(fileItem.selfEl));
       if (!item || !selectedDoms) {
         continue;
       }
@@ -102,7 +72,8 @@ export class SyncFilesMenuEventsComponent extends Component implements DeferredM
         return false;
       }
 
-      const paths = [...selectedDoms].map((selectedItem) => selectedItem.sFile?.path).filter((path) => path !== undefined);
+      // A group header in the selection is not a file item, so it has no path.
+      const paths = [...selectedDoms].map((selectedItem) => fileItems.find((fileItem) => fileItem === selectedItem)?.sFile.path).filter((path) => path !== undefined);
       this.app.workspace.trigger(SYNC_FILES_MENU_EVENT_NAME, menu, paths);
       return true;
     }

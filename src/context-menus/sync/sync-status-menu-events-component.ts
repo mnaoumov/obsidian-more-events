@@ -6,7 +6,6 @@ import type {
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { Component } from 'obsidian';
 
-import type { SyncStatus } from '../../api/more-events-api.ts';
 import type {
   DeferredMenuAnnouncer,
   PositionedMenuAnnouncer
@@ -30,20 +29,6 @@ export interface SyncStatusMenuEventsComponentConstructorParams {
 }
 
 /**
- * The app, as far as reaching the core **Sync** plugin needs it.
- */
-interface AppWithInternalPlugins {
-  readonly internalPlugins: InternalPlugins;
-}
-
-/**
- * The core plugin manager, as far as reaching the **Sync** plugin needs it.
- */
-interface InternalPlugins {
-  readonly getEnabledPluginById: (id: string) => null | SyncPluginInstance;
-}
-
-/**
  * A menu, as far as telling the status menu apart needs it.
  */
 interface MenuWithParentEl {
@@ -51,21 +36,6 @@ interface MenuWithParentEl {
    * The element `setParentElement` anchored the menu to, if any.
    */
   readonly parentEl?: HTMLElement | null;
-}
-
-/**
- * The core **Sync** plugin's instance, as far as this menu needs it.
- */
-interface SyncPluginInstance {
-  /**
-   * The vault's sync state (`app.js:171065` in 1.15.0).
-   */
-  readonly getStatus: () => SyncStatus;
-
-  /**
-   * The status icon, built once the plugin is enabled (`app.js:170394`, `:170408` in 1.15.0).
-   */
-  readonly statusIconEl: HTMLElement | null;
 }
 
 /**
@@ -113,7 +83,7 @@ export class SyncStatusMenuEventsComponent extends Component implements Deferred
    * @returns `true` when the menu is anchored to the **Sync** status icon.
    */
   public announcePositionedMenu(menu: Menu, parentEl: HTMLElement): boolean {
-    const sync = castTo<AppWithInternalPlugins>(this.app).internalPlugins.getEnabledPluginById(SYNC_PLUGIN_ID);
+    const sync = this.app.internalPlugins.getEnabledPluginById(SYNC_PLUGIN_ID);
     if (!sync?.statusIconEl || sync.statusIconEl !== parentEl) {
       return false;
     }
