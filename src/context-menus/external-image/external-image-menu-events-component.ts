@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { ExternalImageMenuItem } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -52,7 +52,7 @@ export interface ExternalImageMenuEventsComponentConstructorParams {
  * alone. The image's URL is its `src` as written in the note, and its line comes from CodeMirror's `posAtDOM` on
  * the embed. An image in an editor that is not a Markdown view's, such as a canvas card's, is not announced.
  */
-export class ExternalImageMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class ExternalImageMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

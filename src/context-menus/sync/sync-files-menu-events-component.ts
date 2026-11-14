@@ -4,8 +4,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -36,7 +36,7 @@ export interface SyncFilesMenuEventsComponentConstructorParams {
  * which acts on the whole selection (`:169676`). `Menu.forEvent` shows the menu on a later task, so it is recognized
  * by the item's `selfEl` being on the event's recorded path.
  */
-export class SyncFilesMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class SyncFilesMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

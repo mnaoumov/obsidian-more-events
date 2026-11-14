@@ -7,8 +7,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { BasesColumnMenuItem } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -53,7 +53,7 @@ export interface BasesColumnMenuEventsComponentConstructorParams {
  * base embedded in a note is not announced. On mobile the header opens that menu on a tap, which is not a
  * `contextmenu` event, so nothing is announced there.
  */
-export class BasesColumnMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class BasesColumnMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

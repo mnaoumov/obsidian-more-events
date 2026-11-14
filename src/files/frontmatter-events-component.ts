@@ -4,8 +4,8 @@ import type {
   TAbstractFile
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { isDeepEqual } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import { FRONTMATTER_CHANGED_EVENT_NAME } from '../api/more-events-api.ts';
 
@@ -22,7 +22,7 @@ export interface FrontmatterEventsComponentConstructorParams {
 /**
 Diffs independent snapshots of indexed frontmatter without patching Obsidian.
 */
-export class FrontmatterEventsComponent extends Component {
+export class FrontmatterEventsComponent extends ComponentEx {
   private readonly app: App;
   private readonly snapshots = new Map<TAbstractFile, Record<string, unknown>>();
 

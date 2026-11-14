@@ -4,8 +4,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { PropertyMenuItem } from '../../../api.d.ts';
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
@@ -50,7 +50,7 @@ interface MetadataEditorViewLike {
  * Only Markdown and **Properties** leaves are searched, so a properties editor outside every leaf, such as a hover
  * popover's, is not announced.
  */
-export class PropertyMenuEventsComponent extends Component implements MenuAnnouncer {
+export class PropertyMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**

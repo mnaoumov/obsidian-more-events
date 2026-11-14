@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -78,7 +78,7 @@ interface AllPropertiesViewTree {
  * The menu acts on the whole selection when the item is part of a multiple selection, and on that one item
  * otherwise (`:205762-205763`), so the event names the same properties the menu acts on.
  */
-export class AllPropertiesMenuEventsComponent extends Component implements MenuAnnouncer {
+export class AllPropertiesMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**

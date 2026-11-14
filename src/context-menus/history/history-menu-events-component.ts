@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { HistoryMenuDirection } from '../../../api.d.ts';
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
@@ -50,7 +50,7 @@ interface ViewWithHistoryButtons {
  * (`:64761`). That show comes from a timer or a mouse move, with no event and no `setParentElement`, so it is
  * not announced.
  */
-export class HistoryMenuEventsComponent extends Component implements MenuAnnouncer {
+export class HistoryMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**

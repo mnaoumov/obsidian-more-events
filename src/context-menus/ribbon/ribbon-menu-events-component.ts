@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { RibbonSide } from '../../../api.d.ts';
 import type { MenuAnnouncer } from '../menu-patch-component.ts';
@@ -47,7 +47,7 @@ interface Ribbons {
  * A ribbon icon shows no menu at all, because that listener returns unless the click landed on the
  * container itself, so there is nothing to announce for one.
  */
-export class RibbonMenuEventsComponent extends Component implements MenuAnnouncer {
+export class RibbonMenuEventsComponent extends ComponentEx implements MenuAnnouncer {
   private readonly app: App;
 
   /**

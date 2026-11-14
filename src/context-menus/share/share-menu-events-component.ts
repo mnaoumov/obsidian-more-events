@@ -5,8 +5,8 @@ import type {
   TFile
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import {
   RECEIVE_FILES_MENU_EVENT_NAME,
@@ -46,7 +46,7 @@ export interface ShareMenuEventsComponentConstructorParams {
  * `obsidian.d.ts` or `obsidian-typings`, and Obsidian's own **Daily notes** core plugin subscribes to both
  * (`:159304`, `:159321`), which is why they are stable enough to relay.
  */
-export class ShareMenuEventsComponent extends Component {
+export class ShareMenuEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /**

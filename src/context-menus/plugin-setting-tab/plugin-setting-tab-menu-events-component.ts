@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -81,7 +81,7 @@ interface PluginSettingTabEntry {
  * plugin's tab holds the plugin instance (`:171494`), which is how the two events are told apart; Obsidian
  * itself asks the tab's class (`:227006`), which is not exported.
  */
-export class PluginSettingTabMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class PluginSettingTabMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

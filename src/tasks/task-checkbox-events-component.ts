@@ -4,8 +4,8 @@ import type {
   WorkspaceLeaf
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { TaskCheckboxClick } from '../api/more-events-api.ts';
 
@@ -77,7 +77,7 @@ const CHECKBOX_EVENT_TYPES = ['click', 'input'] as const;
  * rather than a guess at what it would write. A click that changed nothing, such as one on an embedded note's checkbox
  * (which writes the embedded file), announces nothing.
  */
-export class TaskCheckboxEventsComponent extends Component {
+export class TaskCheckboxEventsComponent extends ComponentEx {
   private readonly app: App;
   private readonly listenedWindows = new Map<Window, () => void>();
   private readonly snapshots = new WeakMap<Event, CheckboxEventSnapshot>();

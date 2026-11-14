@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type {
   DeferredMenuAnnouncer,
@@ -51,7 +51,7 @@ interface MenuWithParentEl {
  * The payload is the plugin's own `getStatus()`, the state the icon shows, not the translated text of the menu's
  * label.
  */
-export class SyncStatusMenuEventsComponent extends Component implements DeferredMenuAnnouncer, PositionedMenuAnnouncer {
+export class SyncStatusMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer, PositionedMenuAnnouncer {
   private readonly app: App;
 
   /**

@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { CssSnippetMenuItem } from '../../../api.d.ts';
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
@@ -76,7 +76,7 @@ interface SettingTabEntry {
  * name is matched against `app.customCss.snippets`. Of the rows on that page, only snippet rows set
  * `oncontextmenu`, which keeps the page's heading and empty-state rows out.
  */
-export class CssSnippetMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class CssSnippetMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

@@ -4,8 +4,8 @@ import type {
   WorkspaceLeaf
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type {
   TableCellMenuItem,
@@ -95,7 +95,7 @@ interface RenderedTable {
  * from CodeMirror's `posAtDOM` on the widget. A table in an editor that is not a Markdown view's, such as a canvas
  * card's, is not announced.
  */
-export class TableMenuEventsComponent extends Component implements DeferredMenuAnnouncer, MenuAnnouncer {
+export class TableMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer, MenuAnnouncer {
   private readonly app: App;
   private readonly editorMenus = new WeakSet<Menu>();
 

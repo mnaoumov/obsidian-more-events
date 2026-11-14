@@ -3,8 +3,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -57,7 +57,7 @@ interface WithMobileNavbar {
  * The tab switcher's own chevron button builds the same menu on a CLICK (`:145258`), anchored to nothing, and only
  * `contextmenu` paths are recorded, so that one never reaches this announcer.
  */
-export class TabSwitcherMenuEventsComponent extends Component implements DeferredMenuAnnouncer {
+export class TabSwitcherMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
   private readonly app: App;
 
   /**

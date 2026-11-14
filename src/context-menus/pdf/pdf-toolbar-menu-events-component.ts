@@ -3,7 +3,7 @@ import type {
   Menu
 } from 'obsidian';
 
-import { Component } from 'obsidian';
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 
 import type { PositionedMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -56,7 +56,7 @@ interface PdfViewerComponent {
  * its icon is used to identify it. Both click listeners anchor their menus before `showAtPosition`.
  * Only PDF leaves are searched, so embedded PDF toolbars are not announced.
  */
-export class PdfToolbarMenuEventsComponent extends Component implements PositionedMenuAnnouncer {
+export class PdfToolbarMenuEventsComponent extends ComponentEx implements PositionedMenuAnnouncer {
   private readonly app: App;
 
   /**

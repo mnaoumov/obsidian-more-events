@@ -4,8 +4,8 @@ import type {
   Menu
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import type { PositionedMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -99,7 +99,7 @@ interface BasesViewConfig {
  * page of any of them. The controller is reached from a `bases` leaf as `view.controller`, so a base embedded in a
  * note is not announced.
  */
-export class BasesViewMenuEventsComponent extends Component implements PositionedMenuAnnouncer {
+export class BasesViewMenuEventsComponent extends ComponentEx implements PositionedMenuAnnouncer {
   private readonly app: App;
 
   /**

@@ -6,8 +6,8 @@ import type {
   WorkspaceTabs
 } from 'obsidian';
 
+import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
-import { Component } from 'obsidian';
 
 import {
   LEAF_MENU_EVENT_NAME,
@@ -45,7 +45,7 @@ export interface WorkspaceMenuEventsComponentConstructorParams {
  * `more-events:` names, so a consumer has one typed name to depend on and this plugin is the one place that has to
  * follow Obsidian if it ever renames its own.
  */
-export class WorkspaceMenuEventsComponent extends Component {
+export class WorkspaceMenuEventsComponent extends ComponentEx {
   private readonly app: App;
 
   /**
