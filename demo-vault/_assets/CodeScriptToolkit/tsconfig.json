@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "noEmit": false,
+    "outDir": "../../../dist/demo-vault-setup",
+    "tsBuildInfoFile": "../../../dist/demo-vault-setup/tsconfig.tsbuildinfo",
+    "types": [
+      "@obsidian-typings/obsidian-public-latest"
+    ]
+  },
+  "files": [
+    "../../../api.d.ts",
+    "./demoSetup.ts",
+    "./startup.ts"
+  ],
+  "include": []
+}

@@ -10,9 +10,28 @@ export const configs: Linter.Config[] = defineEslintConfigs({
         'obsidianmd/ui/sentence-case': [
           'error',
           {
+            // The demo vault's notices name Obsidian's own views, plugins and settings pages as Obsidian spells them.
             brands: [
+              'All properties',
+              'Appearance',
+              'Bases',
+              'Bookmarks core plugin',
+              'CSS snippets',
+              'Community plugins',
+              'Core plugins',
+              'File Explorer',
+              'History view',
+              'Live Preview',
+              'More options',
+              'Properties heading',
+              'Properties view',
               'React',
-              'Svelte'
+              'Reading',
+              'Settings ->',
+              'Settings sidebar',
+              'Svelte',
+              'Sync',
+              'Web viewer'
             ]
           }
         ]
