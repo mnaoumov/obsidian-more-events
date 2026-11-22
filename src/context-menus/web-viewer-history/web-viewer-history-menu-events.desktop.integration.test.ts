@@ -130,10 +130,10 @@ async function rightClickHistoryEntry(): Promise<MenuRecord> {
         menu.addItem((item) => item.setTitle(ADDED_ITEM_TITLE));
       });
 
-      function findSelfEl(): HTMLElement | undefined {
+      function findSelfEl(): HTMLElement | null {
         const untypedView: unknown = leaf.view;
         const view = untypedView as Partial<WebViewerHistoryView>;
-        return [...view.itemDoms?.values() ?? []].find((itemDom) => itemDom.item.url === HISTORY_URL)?.selfEl;
+        return [...view.itemDoms?.values() ?? []].find((itemDom) => itemDom.item.url === HISTORY_URL)?.selfEl ?? null;
       }
 
       try {

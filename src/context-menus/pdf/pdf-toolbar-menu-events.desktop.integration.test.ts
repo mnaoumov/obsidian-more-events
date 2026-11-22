@@ -103,10 +103,10 @@ async function clickToolbar(kind: 'display' | 'sidebar'): Promise<MenuRecord> {
         readonly sidebarOptionsEl: HTMLElement;
         readonly zoomInEl: HTMLElement;
       }
-      function findButton(): HTMLElement | null | undefined {
+      function findButton(): HTMLElement | null {
         const view: unknown = leaf.view;
         const toolbar = (view as PdfView).viewer?.child?.toolbar;
-        return menuKind === 'sidebar' ? toolbar?.sidebarOptionsEl : toolbar?.zoomInEl.nextElementSibling as HTMLElement | null | undefined;
+        return (menuKind === 'sidebar' ? toolbar?.sidebarOptionsEl : toolbar?.zoomInEl.nextElementSibling as HTMLElement | null | undefined) ?? null;
       }
       try {
         await otherLeaf.openFile(file);

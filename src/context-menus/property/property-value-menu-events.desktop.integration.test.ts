@@ -132,8 +132,8 @@ async function rightClickPropertyValue(): Promise<MenuRecord> {
         });
 
         const selector = '.metadata-property[data-property-key="topics"] .multi-select-pill';
-        function findPillEl(): Element | undefined {
-          return leaf.view.containerEl.querySelectorAll(selector)[1];
+        function findPillEl(): Element | null {
+          return leaf.view.containerEl.querySelectorAll(selector)[1] ?? null;
         }
         function pointIn(el: Element): Point {
           const rect = el.getBoundingClientRect();
