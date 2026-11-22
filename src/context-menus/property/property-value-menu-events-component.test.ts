@@ -42,7 +42,7 @@ describe('PropertyValueMenuEventsComponent', () => {
     expect(app.workspace.trigger).toHaveBeenCalledExactlyOnceWith(PROPERTY_VALUE_MENU_EVENT_NAME, menu, propertiesLeaf, {
       index: 0,
       key: 'tags',
-      value: 'draft'
+      value: 'Draft'
     });
   });
 
@@ -81,7 +81,7 @@ function createApp(): TestApp {
   const otherValueEl = createDiv();
 
   const scalarValueEl = createDiv();
-  const scalarPillEl = scalarValueEl.createDiv({ cls: 'multi-select-pill', text: 'draft' });
+  const scalarPillEl = scalarValueEl.createDiv({ cls: 'multi-select-pill', text: 'Draft' });
 
   const markdownLeaf = castTo<WorkspaceLeaf>({
     view: {
@@ -97,7 +97,7 @@ function createApp(): TestApp {
   const propertiesLeaf = castTo<WorkspaceLeaf>({
     view: {
       metadataEditor: {
-        rendered: [{ entry: { key: 'tags', value: 'draft' }, valueEl: scalarValueEl }]
+        rendered: [{ entry: { key: 'tags', value: 'Draft' }, valueEl: scalarValueEl }]
       }
     }
   });

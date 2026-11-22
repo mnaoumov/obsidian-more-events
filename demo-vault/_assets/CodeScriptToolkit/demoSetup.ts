@@ -6,6 +6,8 @@ import type {
   WorkspaceLeaf
 } from 'obsidian';
 
+import { appendCodeBlock } from '@mnaoumov/obsidian-lib/html-element';
+import { watchPluginApi } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
 import {
   Component,
   Notice,
@@ -13,8 +15,6 @@ import {
   setIcon,
   setTooltip
 } from 'obsidian';
-import { appendCodeBlock } from '@mnaoumov/obsidian-lib/html-element';
-import { watchPluginApi } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
 
 /**
  * A copy of the declaration from the plugin's repo-root `api.d.ts`.
@@ -24,10 +24,10 @@ import { watchPluginApi } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
  * position. Copying the declaration is the supported route — it is why that file imports nothing.
  */
 interface MoreEventsApi {
-  getEnabledCommunityPluginIds(): string[];
-  getEnabledCorePluginIds(): string[];
-  isCommunityPluginEnabled(communityPluginId: string): boolean;
-  isCorePluginEnabled(corePluginId: string): boolean;
+  readonly getEnabledCommunityPluginIds: () => string[];
+  readonly getEnabledCorePluginIds: () => string[];
+  readonly isCommunityPluginEnabled: (communityPluginId: string) => boolean;
+  readonly isCorePluginEnabled: (corePluginId: string) => boolean;
 }
 
 const PLUGIN_ID = 'more-events';
@@ -47,6 +47,7 @@ const NOTICE_DURATION_IN_MILLISECONDS = 8000;
  * `community-plugins.json`, so pressing these buttons leaves your configuration exactly as it found it.
  */
 const DEMO_COMMUNITY_PLUGIN_ID = 'more-events-demo-plugin';
+const JSON_INDENT = 2;
 const DEMO_COMMUNITY_PLUGIN_NAME = 'More Events Demo Plugin';
 
 const DEMO_COMMUNITY_PLUGIN_MAIN_JS = `const { Plugin } = require('obsidian');
@@ -64,7 +65,7 @@ const DEMO_COMMUNITY_PLUGIN_MANIFEST_JSON = JSON.stringify(
     version: '1.0.0'
   },
   null,
-  2
+  JSON_INDENT
 );
 
 const ALL_PROPERTIES_MENU_EVENT_NAME = 'more-events:all-properties-menu';
@@ -107,6 +108,7 @@ const TABLE_HANDLE_MENU_EVENT_NAME = 'more-events:table-handle-menu';
 const VAULT_MENU_EVENT_NAME = 'more-events:vault-menu';
 const WEB_VIEWER_HISTORY_MENU_EVENT_NAME = 'more-events:web-viewer-history-menu';
 const DEMO_HISTORY_TITLE = 'Obsidian';
+const MAX_SHOWN_URL_LENGTH = 60;
 const DEMO_HISTORY_URL = 'https://obsidian.md/';
 const HISTORY_STORE_WAIT_IN_MILLISECONDS = 5000;
 const HISTORY_STORE_POLL_IN_MILLISECONDS = 100;
@@ -119,1137 +121,92 @@ const PDF_SIDEBAR_POLL_IN_MILLISECONDS = 100;
 
 // The subscriptions the listen buttons create, kept here so the stop buttons can find them again. A real
 // plugin has its own `Component` for this and never needs a module-level handle.
-let allPropertiesAndHistoryMenuListeningComponent: Component | null = null;
-let bookmarksMenuListeningComponent: Component | null = null;
-let calloutAndPluginSettingTabMenuListeningComponent: Component | null = null;
-let basesViewMenuListeningComponent: Component | null = null;
-let canvasAndRibbonMenuListeningComponent: Component | null = null;
-let communityPluginListeningComponent: Component | null = null;
-let corePluginListeningComponent: Component | null = null;
-let externalImageAndBasesKanbanColumnMenuListeningComponent: Component | null = null;
-let pdfMenuListeningComponent: Component | null = null;
-let noteAndSearchMenuListeningComponent: Component | null = null;
-let propertyAndCssSnippetMenuListeningComponent: Component | null = null;
-let propertyValueAndBasesColumnMenuListeningComponent: Component | null = null;
-let sidebarToggleAndCommunityPluginMenuListeningComponent: Component | null = null;
-let tableMenuListeningComponent: Component | null = null;
-let vaultAndTabMenuListeningComponent: Component | null = null;
+const allPropertiesAndHistoryMenuListening: ListeningComponentHolder = { component: null };
+const bookmarksMenuListening: ListeningComponentHolder = { component: null };
+const calloutAndPluginSettingTabMenuListening: ListeningComponentHolder = { component: null };
+const basesViewMenuListening: ListeningComponentHolder = { component: null };
+const canvasAndRibbonMenuListening: ListeningComponentHolder = { component: null };
+const communityPluginListening: ListeningComponentHolder = { component: null };
+const corePluginListening: ListeningComponentHolder = { component: null };
+const externalImageAndBasesKanbanColumnMenuListening: ListeningComponentHolder = { component: null };
+const pdfMenuListening: ListeningComponentHolder = { component: null };
+const noteAndSearchMenuListening: ListeningComponentHolder = { component: null };
+const propertyAndCssSnippetMenuListening: ListeningComponentHolder = { component: null };
+const propertyValueAndBasesColumnMenuListening: ListeningComponentHolder = { component: null };
+const sidebarToggleAndCommunityPluginMenuListening: ListeningComponentHolder = { component: null };
+const tableMenuListening: ListeningComponentHolder = { component: null };
+const vaultAndTabMenuListening: ListeningComponentHolder = { component: null };
 
 /**
- * Lists the community plugins that are loaded right now, straight from the plugin's API.
- *
- * This is the question the events cannot answer: nothing has changed, so nothing has fired, and a listener
- * that has only just loaded still has to start from somewhere.
- *
- * Manual equivalent: open **Settings -> Community plugins** and read the toggles — with the caveat that the
- * API answers for what is actually LOADED, which is not the same list when community plugins are switched
- * off wholesale.
+ * The ids of one kind of canvas item a content change added, changed and removed, as `api.d.ts` declares them.
  */
-export async function showEnabledCommunityPlugins(app: App): Promise<void> {
-  const moreEventsApi = await getApi(app);
-  const enabledCommunityPluginIds = moreEventsApi.getEnabledCommunityPluginIds();
-  new Notice(
-    `${String(enabledCommunityPluginIds.length)} community plugins loaded:\n${enabledCommunityPluginIds.join(', ')}`,
-    NOTICE_DURATION_IN_MILLISECONDS
-  );
+interface CanvasItemChanges {
+  readonly added: readonly string[];
+  readonly changed: readonly string[];
+  readonly removed: readonly string[];
 }
 
 /**
- * Lists the core plugins that are enabled right now, straight from the plugin's API.
- *
- * Manual equivalent: open **Settings -> Core plugins** and read the toggles.
+ * A subscription a listen button made, kept where its stop button can find it again.
  */
-export async function showEnabledCorePlugins(app: App): Promise<void> {
-  const moreEventsApi = await getApi(app);
-  const enabledCorePluginIds = moreEventsApi.getEnabledCorePluginIds();
-  new Notice(
-    `${String(enabledCorePluginIds.length)} core plugins enabled:\n${enabledCorePluginIds.join(', ')}`,
-    NOTICE_DURATION_IN_MILLISECONDS
-  );
+interface ListeningComponentHolder {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The listen and stop buttons replace it.
+  component: Component | null;
 }
 
 /**
- * Asks the API whether the throwaway demo plugin is loaded — the same answer as the list above, for the one
- * plugin a caller actually cares about.
- *
- * Press the toggle button on **02 Community plugin events** and then press this again: the answer follows
- * immediately, because the API reads live state rather than a cached copy.
- *
- * Manual equivalent: find that plugin's row in **Settings -> Community plugins**.
+ * The PDF.js sidebar of a PDF view.
  */
-export async function showWhetherDemoCommunityPluginIsEnabled(app: App): Promise<void> {
-  const moreEventsApi = await getApi(app);
-  const isEnabled = moreEventsApi.isCommunityPluginEnabled(DEMO_COMMUNITY_PLUGIN_ID);
-  new Notice(createPluginNameFragment('', DEMO_COMMUNITY_PLUGIN_NAME, ` is ${isEnabled ? 'loaded' : 'not loaded'}.`));
+interface PdfSidebar {
+  readonly isOpen: boolean;
+  readonly open: () => void;
 }
 
 /**
- * Asks the API whether one named core plugin is enabled.
- *
- * Manual equivalent: find the **Canvas** row in **Settings -> Core plugins**.
+ * The PDF.js viewer of a PDF view, as far as this demo needs it.
  */
-export async function showWhetherCanvasIsEnabled(app: App): Promise<void> {
-  const moreEventsApi = await getApi(app);
-  const isEnabled = moreEventsApi.isCorePluginEnabled(DEMO_CORE_PLUGIN_ID);
-  new Notice(createPluginNameFragment('', 'Canvas', ` is ${isEnabled ? 'enabled' : 'disabled'}.`));
+interface PdfViewer {
+  readonly pdfSidebar?: PdfSidebar;
 }
 
 /**
- * Bookmarks the context-menu note, if it is not bookmarked yet, and reveals the **Bookmarks** view, so there
- * is a bookmark to right-click.
- *
- * Manual equivalent: **Bookmark...** from the note's own menu, then the bookmark icon in the left sidebar.
+ * The child of a PDF view's viewer that holds PDF.js.
  */
-export async function showBookmarksView(app: App): Promise<void> {
-  const bookmarks = app.internalPlugins.getEnabledPluginById('bookmarks');
-  if (!bookmarks) {
-    new Notice('Turn on the Bookmarks core plugin in Settings -> Core plugins first.');
-    return;
-  }
-
-  if (!bookmarks.items.some((item) => item.path === CONTEXT_MENU_NOTE_PATH)) {
-    bookmarks.addItem({ ctime: Date.now(), path: CONTEXT_MENU_NOTE_PATH, title: '', type: 'file' });
-  }
-
-  await app.workspace.ensureSideLeaf('bookmarks', 'left', { reveal: true });
+interface PdfViewerChild {
+  readonly pdfViewer: null | PdfViewer;
 }
 
 /**
- * Subscribes to both bookmarks menu events and adds one item to each menu, until the stop button below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ * The viewer of a PDF view.
  */
-export function startListeningToBookmarksMenus(app: App): void {
-  if (bookmarksMenuListeningComponent) {
-    new Notice('Already listening. Right-click a bookmark, or the empty area below the last one.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(BOOKMARKS_MENU_EVENT_NAME, (menu, bookmarkItems) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Describe these bookmarks (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const descriptions = bookmarkItems.map((bookmarkItem) => `${bookmarkItem.type}: ${bookmarkItem.path ?? bookmarkItem.title ?? ''}`);
-            new Notice(`${String(bookmarkItems.length)} bookmark(s):\n${descriptions.join('\n')}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(BOOKMARKS_VIEW_MENU_EVENT_NAME, (menu, leaf) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Added by a listener to the empty area')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`This item came from a listener. The menu is for the ${leaf.view.getDisplayText()} view.`);
-          });
-      });
-    })
-  );
-  component.load();
-  bookmarksMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click a bookmark, or the empty area below the last one.');
-}
-
-/**
- * Drops both bookmarks menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToBookmarksMenus(): void {
-  if (!bookmarksMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  bookmarksMenuListeningComponent.unload();
-  bookmarksMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Opens the demo canvas in a new tab, so there is a canvas background to right-click.
- *
- * With the Canvas core plugin off — the toggle button on **01 Core plugin events** leaves it off after one
- * press — Obsidian has no view for a `.canvas` file and hands it to the operating system's default app
- * instead. So this turns Canvas back on first.
- *
- * Manual equivalent: open `_assets/Context menu demo.canvas` from the file explorer.
- */
-export async function openDemoCanvas(app: App): Promise<void> {
-  const file = app.vault.getFileByPath(DEMO_CANVAS_PATH);
-  if (!file) {
-    new Notice(`${DEMO_CANVAS_PATH} is missing from this vault.`);
-    return;
-  }
-
-  const canvasCorePlugin = app.internalPlugins.getPluginById(DEMO_CORE_PLUGIN_ID);
-  if (!canvasCorePlugin) {
-    new Notice(createPluginNameFragment('', 'Canvas', ' core plugin not found.'));
-    return;
-  }
-
-  if (!canvasCorePlugin.enabled) {
-    await canvasCorePlugin.enable(true);
-    new Notice(createPluginNameFragment('', 'Canvas', ' was off, so it was turned on to open the demo canvas.'));
-  }
-
-  await app.workspace.getLeaf('tab').openFile(file);
-}
-
-/**
- * Subscribes to the canvas view, node, connection, selection and selection toolbar menu events and the ribbon menu
- * event, and adds one item to each menu, until the stop button below.
- *
- * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToCanvasAndRibbonMenus(app: App): void {
-  if (canvasAndRibbonMenuListeningComponent) {
-    new Notice('Already listening. Right-click the canvas, a card, the connection or a selection, or the ribbon below its icons.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(CANVAS_VIEW_MENU_EVENT_NAME, (menu, leaf, position) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Where did I click? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`${leaf.getDisplayText()}: x ${String(Math.round(position.x))}, y ${String(Math.round(position.y))} in canvas coordinates.`);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(CANVAS_NODE_MENU_EVENT_NAME, (menu, leaf, node) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which node is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`${leaf.getDisplayText()}: a ${node.type} node, ${String(node.width)} x ${String(node.height)}, id ${node.id}`);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(CANVAS_EDGE_MENU_EVENT_NAME, (menu, leaf, edge) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('What does this connect? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`This connection goes from node ${edge.fromNode} to node ${edge.toNode} in ${leaf.getDisplayText()}.`);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(CANVAS_SELECTION_MENU_EVENT_NAME, (menu, leaf, selection) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('What is selected? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`In ${leaf.getDisplayText()}: ${String(selection.nodes.length)} node(s) and ${String(selection.edges.length)} connection(s).`);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(CANVAS_NODE_CONNECTION_DROP_MENU_EVENT_NAME, (menu, leaf, fromNode, drop) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Where was this dropped? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`In ${leaf.getDisplayText()}: dragged out of the ${drop.fromSide} side of node ${fromNode.id}, dropped at ${String(Math.round(drop.position.x))}, ${String(Math.round(drop.position.y))}.`);
-          });
-      });
-    })
-  );
-  for (const eventName of [CANVAS_ALIGN_MENU_EVENT_NAME, CANVAS_GROUP_BACKGROUND_MENU_EVENT_NAME, CANVAS_LINE_DIRECTION_MENU_EVENT_NAME] as const) {
-    component.registerEvent(
-      app.workspace.on(eventName, (menu, leaf, selection) => {
-        menu.addItem((item) => {
-          item
-            .setTitle('What will this act on? (added by a listener)')
-            .setIcon('lucide-info')
-            .onClick(() => {
-              new Notice(`In ${leaf.getDisplayText()}: ${String(selection.nodes.length)} node(s) and ${String(selection.edges.length)} connection(s) are selected.`);
-            });
-        });
-      })
-    );
-  }
-  component.registerEvent(
-    app.workspace.on(RIBBON_MENU_EVENT_NAME, (menu, side) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Added by a listener to the ribbon')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`This item came from a listener. The menu is for the ${side} ribbon.`);
-          });
-      });
-    })
-  );
-  component.load();
-  canvasAndRibbonMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click the canvas, a card, the connection or a selection, or the ribbon below its icons.');
-}
-
-/**
- * Drops the canvas and ribbon menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToCanvasAndRibbonMenus(): void {
-  if (!canvasAndRibbonMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  canvasAndRibbonMenuListeningComponent.unload();
-  canvasAndRibbonMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * The **Web viewer**'s history store, as far as this demo needs it. No typings describe it.
- */
-interface WebViewerHistoryDb {
-  // The IndexedDB connection, `null` until the plugin has opened it, which it starts on enable without waiting.
-  readonly db: unknown;
-  addHistoryItem(url: string, title: string): Promise<void>;
-  getHistoryItems(): Promise<unknown[]>;
-}
-
-/**
- * Opens the **All properties** view and the **Web viewer**'s History view in the left sidebar, so there is a
- * property and a visited page to right-click.
- *
- * The **Web viewer** core plugin is off by default, so this turns it on, and an empty history gets one entry
- * for `https://obsidian.md/`, so the History view has something to show without visiting a page first.
- *
- * Manual equivalent: **All properties** from the command palette; then turn on **Web viewer** in
- * **Settings -> Core plugins**, open a page in it, and run **Web viewer: Show history**.
- */
-export async function showAllPropertiesAndHistoryViews(app: App): Promise<void> {
-  const propertiesCorePlugin = app.internalPlugins.getPluginById('properties');
-  const webViewerCorePlugin = app.internalPlugins.getPluginById('webviewer');
-  if (!propertiesCorePlugin || !webViewerCorePlugin) {
-    new Notice('The Properties view or Web viewer core plugin was not found. The Web viewer exists only on the desktop.');
-    return;
-  }
-
-  if (!propertiesCorePlugin.enabled) {
-    await propertiesCorePlugin.enable(true);
-  }
-  if (!webViewerCorePlugin.enabled) {
-    await webViewerCorePlugin.enable(true);
-    new Notice(createPluginNameFragment('', 'Web viewer', ' was off, so it was turned on to show its history.'));
-  }
-
-  const { db } = webViewerCorePlugin.instance as unknown as { readonly db: WebViewerHistoryDb };
-  for (let waited = 0; db.db === null && waited < HISTORY_STORE_WAIT_IN_MILLISECONDS; waited += HISTORY_STORE_POLL_IN_MILLISECONDS) {
-    await sleep(HISTORY_STORE_POLL_IN_MILLISECONDS);
-  }
-  if ((await db.getHistoryItems()).length === 0) {
-    await db.addHistoryItem(DEMO_HISTORY_URL, DEMO_HISTORY_TITLE);
-  }
-
-  await app.workspace.ensureSideLeaf('all-properties', 'left', { reveal: true });
-  await app.workspace.ensureSideLeaf('webviewer-history', 'left', { reveal: true });
-}
-
-/**
- * Subscribes to the **All properties** and History menu events and adds one item to each menu, until the
- * stop button below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToAllPropertiesAndHistoryMenus(app: App): void {
-  if (allPropertiesAndHistoryMenuListeningComponent) {
-    new Notice('Already listening. Right-click a property in All properties, or a page in the History view.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(ALL_PROPERTIES_MENU_EVENT_NAME, (menu, _leaf, propertyNames) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Name these properties (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`${String(propertyNames.length)} ${propertyNames.length === 1 ? 'property' : 'properties'}:\n${propertyNames.join('\n')}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(WEB_VIEWER_HISTORY_MENU_EVENT_NAME, (menu, _leaf, historyItem) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which page is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`${historyItem.title || '(no title)'}\n${historyItem.url}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  allPropertiesAndHistoryMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click a property in All properties, or a page in the History view.');
-}
-
-/**
- * Drops both **All properties** and History menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToAllPropertiesAndHistoryMenus(): void {
-  if (!allPropertiesAndHistoryMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  allPropertiesAndHistoryMenuListeningComponent.unload();
-  allPropertiesAndHistoryMenuListeningComponent = null;
-  new Notice('Stopped listening.');
+interface PdfViewerContainer {
+  readonly child: null | PdfViewerChild;
 }
 
 /**
  * The PDF view, as far as this demo needs it to open its sidebar. No typings describe it.
  */
 interface PdfViewWithSidebar {
-  readonly viewer?: {
-    readonly child: null | {
-      readonly pdfViewer: null | {
-        readonly pdfSidebar?: {
-          readonly isOpen: boolean;
-          open(): void;
-        };
-      };
-    };
-  };
+  readonly viewer?: PdfViewerContainer;
 }
 
 /**
- * Opens the demo PDF in a new tab with its thumbnail sidebar open, so there is a thumbnail to right-click.
- *
- * Manual equivalent: open `_assets/Context menu demo.pdf` from the file explorer, then the sidebar button at
- * the left end of the PDF toolbar.
+ * The **Web viewer**'s history store, as far as this demo needs it. No typings describe it.
  */
-export async function openDemoPdf(app: App): Promise<void> {
-  const file = app.vault.getFileByPath(DEMO_PDF_PATH);
-  if (!file) {
-    new Notice(`${DEMO_PDF_PATH} is missing from this vault.`);
-    return;
-  }
-
-  const leaf = app.workspace.getLeaf('tab');
-  await leaf.openFile(file, { active: true });
-
-  // The viewer loads the document after the view is shown, and the sidebar can only be opened once it has.
-  for (let waited = 0; waited < PDF_SIDEBAR_WAIT_IN_MILLISECONDS; waited += PDF_SIDEBAR_POLL_IN_MILLISECONDS) {
-    const pdfSidebar = (leaf.view as unknown as PdfViewWithSidebar).viewer?.child?.pdfViewer?.pdfSidebar;
-    if (pdfSidebar?.isOpen) {
-      return;
-    }
-    pdfSidebar?.open();
-    await sleep(PDF_SIDEBAR_POLL_IN_MILLISECONDS);
-  }
+interface WebViewerHistoryDatabase {
+  readonly addHistoryItem: (url: string, title: string) => Promise<void>;
+  // The IndexedDB connection, `null` until the plugin has opened it, which it starts on enable without waiting.
+  // eslint-disable-next-line unicorn/name-replacements -- Mirrors the Web viewer plugin's own field name.
+  readonly db: unknown;
+  readonly getHistoryItems: () => Promise<unknown[]>;
 }
 
 /**
- * Subscribes to the PDF toolbar, thumbnail, outline and page menu events and adds one item to each menu, until the stop
- * button below.
- *
- * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
+ * The **Web viewer** core plugin's instance, as far as this demo needs it.
  */
-export function startListeningToPdfMenus(app: App): void {
-  if (pdfMenuListeningComponent) {
-    new Notice('Already listening. Right-click a page thumbnail, an outline entry or a page of the PDF.');
-    return;
-  }
-
-  function addWhichPageItem(menu: Menu, leaf: WorkspaceLeaf, pageNumber: number): void {
-    menu.addItem((item) => {
-      item
-        .setTitle('Which page is this? (added by a listener)')
-        .setIcon('lucide-info')
-        .onClick(() => {
-          new Notice(`${leaf.getDisplayText()}: page ${String(pageNumber)}`, NOTICE_DURATION_IN_MILLISECONDS);
-        });
-    });
-  }
-
-  const component = new Component();
-  for (const eventName of [PDF_DISPLAY_MENU_EVENT_NAME, PDF_SIDEBAR_MENU_EVENT_NAME] as const) {
-    component.registerEvent(app.workspace.on(eventName, (menu, leaf) => {
-      menu.addItem((item) => item
-        .setTitle('Which PDF is this? (added by a listener)')
-        .setIcon('lucide-info')
-        .onClick(() => { new Notice(leaf.getDisplayText(), NOTICE_DURATION_IN_MILLISECONDS); }));
-    }));
-  }
-  component.registerEvent(app.workspace.on(PDF_THUMBNAIL_MENU_EVENT_NAME, addWhichPageItem));
-  component.registerEvent(app.workspace.on(PDF_PAGE_MENU_EVENT_NAME, addWhichPageItem));
-  component.registerEvent(
-    app.workspace.on(PDF_OUTLINE_MENU_EVENT_NAME, (menu, leaf, outlineItem) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which outline entry is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`${leaf.getDisplayText()}: "${outlineItem.title}", page ${String(outlineItem.pageNumber)}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  pdfMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click a page thumbnail, an outline entry or a page of the PDF.');
-}
-
-/**
- * Drops the PDF menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToPdfMenus(): void {
-  if (!pdfMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  pdfMenuListeningComponent.unload();
-  pdfMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the sidebar toggle and community plugin row menu events and adds one item to each menu, until
- * the stop button below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToSidebarToggleAndCommunityPluginMenus(app: App): void {
-  if (sidebarToggleAndCommunityPluginMenuListeningComponent) {
-    new Notice('Already listening. Right-click a sidebar toggle button, or a plugin in Settings -> Community plugins.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(SIDEBAR_TOGGLE_MENU_EVENT_NAME, (menu, side) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which sidebar is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The ${side} sidebar`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(COMMUNITY_PLUGIN_MENU_EVENT_NAME, (menu, communityPluginId) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which plugin is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const manifest = app.plugins.manifests[communityPluginId];
-            new Notice(
-              createPluginNameFragment('', manifest?.name ?? communityPluginId, ` (${communityPluginId}), version ${manifest?.version ?? 'unknown'}`),
-              NOTICE_DURATION_IN_MILLISECONDS
-            );
-          });
-      });
-    })
-  );
-  component.load();
-  sidebarToggleAndCommunityPluginMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click a sidebar toggle button, or a plugin in Settings -> Community plugins.');
-}
-
-/**
- * Drops the sidebar toggle and community plugin row menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToSidebarToggleAndCommunityPluginMenus(): void {
-  if (!sidebarToggleAndCommunityPluginMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  sidebarToggleAndCommunityPluginMenuListeningComponent.unload();
-  sidebarToggleAndCommunityPluginMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the callout and plugin settings tab menu events and adds one item to each menu, until the stop
- * button below.
- *
- * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToCalloutAndPluginSettingTabMenus(app: App): void {
-  if (calloutAndPluginSettingTabMenuListeningComponent) {
-    new Notice('Already listening. Right-click a callout, or a plugin\'s tab in the Settings sidebar.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(CALLOUT_MENU_EVENT_NAME, (menu, leaf, callout) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which callout is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`A "${callout.type}" callout on line ${String(callout.line + 1)} of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(CORE_PLUGIN_SETTING_TAB_MENU_EVENT_NAME, (menu, corePluginId) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which plugin is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The core plugin ${corePluginId}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(COMMUNITY_PLUGIN_SETTING_TAB_MENU_EVENT_NAME, (menu, communityPluginId) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which plugin is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const manifest = app.plugins.manifests[communityPluginId];
-            new Notice(
-              createPluginNameFragment('The ', manifest?.name ?? communityPluginId, ` community plugin (${communityPluginId})`),
-              NOTICE_DURATION_IN_MILLISECONDS
-            );
-          });
-      });
-    })
-  );
-  component.load();
-  calloutAndPluginSettingTabMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click the callout in this note, or a plugin\'s tab in the Settings sidebar.');
-}
-
-/**
- * Drops the callout and plugin settings tab menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToCalloutAndPluginSettingTabMenus(): void {
-  if (!calloutAndPluginSettingTabMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  calloutAndPluginSettingTabMenuListeningComponent.unload();
-  calloutAndPluginSettingTabMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the table cell and drag handle menu events and adds one item to each menu, until the stop
- * button below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToTableMenus(app: App): void {
-  if (tableMenuListeningComponent) {
-    new Notice('Already listening. Right-click a cell of the table, or one of its drag handles.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(TABLE_CELL_MENU_EVENT_NAME, (menu, leaf, cell) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which cell is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const selection = cell.selectedCells.length > 0 ? `, in a selection of ${String(cell.selectedCells.length)} cells` : '';
-            new Notice(
-              `Row ${String(cell.row)}, column ${String(cell.column)}${selection}, of the table on line ${String(cell.line + 1)} of ${leaf.getDisplayText()}`,
-              NOTICE_DURATION_IN_MILLISECONDS
-            );
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(TABLE_HANDLE_MENU_EVENT_NAME, (menu, leaf, handle) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which handle is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(
-              `The handle of ${handle.axis} ${String(handle.index)} of the table on line ${String(handle.line + 1)} of ${leaf.getDisplayText()}`,
-              NOTICE_DURATION_IN_MILLISECONDS
-            );
-          });
-      });
-    })
-  );
-  component.load();
-  tableMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click a cell of the table in this note, or one of its drag handles.');
-}
-
-/**
- * Drops the table cell and drag handle menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToTableMenus(): void {
-  if (!tableMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  tableMenuListeningComponent.unload();
-  tableMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the property value and Bases column header menu events and adds one item to each menu, until
- * the stop button below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToPropertyValueAndBasesColumnMenus(app: App): void {
-  if (propertyValueAndBasesColumnMenuListeningComponent) {
-    new Notice('Already listening. Right-click a value of a list property, or a column header of a base\'s table.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(PROPERTY_VALUE_MENU_EVENT_NAME, (menu, leaf, value) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which value is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(
-              `"${value.value}", value ${String(value.index + 1)} of the "${value.key}" property of ${leaf.getDisplayText()}`,
-              NOTICE_DURATION_IN_MILLISECONDS
-            );
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(BASES_COLUMN_MENU_EVENT_NAME, (menu, leaf, column) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which column is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(
-              `The ${column.propertyId} column of the "${column.viewName}" view of ${leaf.getDisplayText()}`,
-              NOTICE_DURATION_IN_MILLISECONDS
-            );
-          });
-      });
-    })
-  );
-  component.load();
-  propertyValueAndBasesColumnMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click a value of demo-topics in this note\'s properties, or a column header of the demo base.');
-}
-
-/**
- * Drops the property value and Bases column header menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToPropertyValueAndBasesColumnMenus(): void {
-  if (!propertyValueAndBasesColumnMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  propertyValueAndBasesColumnMenuListeningComponent.unload();
-  propertyValueAndBasesColumnMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the property and CSS snippet menu events and adds one item to each menu, until the stop button
- * below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToPropertyAndCssSnippetMenus(app: App): void {
-  if (propertyAndCssSnippetMenuListeningComponent) {
-    new Notice('Already listening. Click a property\'s icon, or right-click a snippet in Settings -> Appearance -> CSS snippets.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(PROPERTY_MENU_EVENT_NAME, (menu, leaf, property) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which property is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The "${property.key}" property of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(CSS_SNIPPET_MENU_EVENT_NAME, (menu, snippet) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which snippet is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The "${snippet.name}" CSS snippet`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  propertyAndCssSnippetMenuListeningComponent = component;
-
-  new Notice('Listening. Now click the icon of demo-topics in this note\'s properties, or right-click a snippet in Settings -> Appearance -> CSS snippets.');
-}
-
-/**
- * Drops the property and CSS snippet menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToPropertyAndCssSnippetMenus(): void {
-  if (!propertyAndCssSnippetMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  propertyAndCssSnippetMenuListeningComponent.unload();
-  propertyAndCssSnippetMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the external image and Bases board column menu events and adds one item to each menu, until the
- * stop button below.
- *
- * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToExternalImageAndBasesKanbanColumnMenus(app: App): void {
-  if (externalImageAndBasesKanbanColumnMenuListeningComponent) {
-    new Notice('Already listening. Right-click an image embedded from a URL, or a column of a base\'s board.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(EXTERNAL_IMAGE_MENU_EVENT_NAME, (menu, leaf, image) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which image is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const shownUrl = image.url.length > 60 ? `${image.url.slice(0, 60)}...` : image.url;
-            new Notice(`The image on line ${String(image.line + 1)} of ${leaf.getDisplayText()}, from ${shownUrl}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(BASES_KANBAN_COLUMN_MENU_EVENT_NAME, (menu, leaf, column) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which column is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const groupText = column.groupKey === null ? 'the column of the notes with no value' : `the "${column.groupKey}" column`;
-            new Notice(`${groupText} of the "${column.viewName}" view of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  externalImageAndBasesKanbanColumnMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click the image in this note, or a column of the demo board.');
-}
-
-/**
- * Drops the external image and Bases board column menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToExternalImageAndBasesKanbanColumnMenus(): void {
-  if (!externalImageAndBasesKanbanColumnMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  externalImageAndBasesKanbanColumnMenuListeningComponent.unload();
-  externalImageAndBasesKanbanColumnMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the Bases view menu event and adds one item to the menu, until the stop button below.
- *
- * Manual equivalent: the same `app.workspace.on(...)` call from your own plugin's `onload`.
- */
-export function startListeningToBasesViewMenu(app: App): void {
-  if (basesViewMenuListeningComponent) {
-    new Notice('Already listening. Open a view\'s settings in a base and click its More options button.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(BASES_VIEW_MENU_EVENT_NAME, (menu, leaf, viewName) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which view is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The "${viewName}" view of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  basesViewMenuListeningComponent = component;
-
-  new Notice('Listening. Now open a view\'s settings in the demo base and click its More options button.');
-}
-
-/**
- * Stops the listener the start button above registered.
- *
- * Manual equivalent: unloading the component that registered it, which a plugin gets for free when it is disabled.
- */
-export function stopListeningToBasesViewMenu(): void {
-  if (!basesViewMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  basesViewMenuListeningComponent.unload();
-  basesViewMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the vault name, leaf, tab group and history menu events and adds one item to each menu, until the
- * stop button below.
- *
- * Manual equivalent: the same four `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToVaultAndTabMenus(app: App): void {
-  if (vaultAndTabMenuListeningComponent) {
-    new Notice('Already listening. Right-click the vault name, a tab or the back arrow, or click the chevron right of the tabs.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(VAULT_MENU_EVENT_NAME, (menu) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which vault is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The vault "${app.vault.getName()}"`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(LEAF_MENU_EVENT_NAME, (menu, leaf) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which tab is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The tab "${leaf.getDisplayText()}"`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(TAB_GROUP_MENU_EVENT_NAME, (menu, tabGroup) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which tab group is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const tabTitles: string[] = [];
-            app.workspace.iterateAllLeaves((leaf) => {
-              if (leaf.parent === tabGroup) {
-                tabTitles.push(leaf.getDisplayText());
-              }
-            });
-            new Notice(`The tab group holding ${tabTitles.join(', ')}`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(HISTORY_MENU_EVENT_NAME, (menu, leaf, direction) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which history is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const pages = direction === 'back' ? leaf.history.backHistory : leaf.history.forwardHistory;
-            new Notice(`${String(pages.length)} page(s) ${direction} in the tab "${leaf.getDisplayText()}"`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  vaultAndTabMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click the vault name or this tab, or click the chevron right of the tabs.');
-}
-
-/**
- * Drops the vault name, leaf and tab group menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToVaultAndTabMenus(): void {
-  if (!vaultAndTabMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  vaultAndTabMenuListeningComponent.unload();
-  vaultAndTabMenuListeningComponent = null;
-  new Notice('Stopped listening.');
-}
-
-/**
- * Subscribes to the note margin, **Properties** heading and **Search** results menu events and adds one item to each
- * menu, until the stop button below.
- *
- * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
- */
-export function startListeningToNoteAndSearchMenus(app: App): void {
-  if (noteAndSearchMenuListeningComponent) {
-    new Notice('Already listening. Right-click this note\'s margin or its Properties heading, or click a search\'s result count.');
-    return;
-  }
-
-  const component = new Component();
-  component.registerEvent(
-    app.workspace.on(MARKDOWN_VIEWPORT_MENU_EVENT_NAME, (menu, view, mode) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Which note is this? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const modeText = mode === 'preview' ? 'Reading view' : 'editor';
-            new Notice(`The ${modeText} of "${view.file?.path ?? 'no file'}"`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(MARKDOWN_PROPERTIES_MENU_EVENT_NAME, (menu, file) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('Whose properties are these? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            new Notice(`The properties of "${file?.path ?? 'no file'}"`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.registerEvent(
-    app.workspace.on(SEARCH_RESULTS_MENU_EVENT_NAME, (menu, searchView) => {
-      menu.addItem((item) => {
-        item
-          .setTitle('How many results? (added by a listener)')
-          .setIcon('lucide-info')
-          .onClick(() => {
-            const resultCount = searchView.containerEl.querySelectorAll('.search-result').length;
-            new Notice(`${String(resultCount)} file(s) found`, NOTICE_DURATION_IN_MILLISECONDS);
-          });
-      });
-    })
-  );
-  component.load();
-  noteAndSearchMenuListeningComponent = component;
-
-  new Notice('Listening. Now right-click this note\'s margin or its Properties heading, or click a search\'s result count.');
-}
-
-/**
- * Drops the note margin, **Properties** heading and **Search** results menu subscriptions.
- *
- * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
- * disabled.
- */
-export function stopListeningToNoteAndSearchMenus(): void {
-  if (!noteAndSearchMenuListeningComponent) {
-    new Notice('Not listening.');
-    return;
-  }
-
-  noteAndSearchMenuListeningComponent.unload();
-  noteAndSearchMenuListeningComponent = null;
-  new Notice('Stopped listening.');
+interface WebViewerPluginInstance {
+  // eslint-disable-next-line unicorn/name-replacements -- Mirrors the Web viewer plugin's own field name.
+  readonly db: WebViewerHistoryDatabase;
 }
 
 /**
@@ -1285,12 +242,467 @@ export async function openDemoBase(app: App, viewName?: string): Promise<void> {
 }
 
 /**
+ * Opens the demo canvas in a new tab, so there is a canvas background to right-click.
+ *
+ * With the Canvas core plugin off — the toggle button on **01 Core plugin events** leaves it off after one
+ * press — Obsidian has no view for a `.canvas` file and hands it to the operating system's default app
+ * instead. So this turns Canvas back on first.
+ *
+ * Manual equivalent: open `_assets/Context menu demo.canvas` from the file explorer.
+ */
+export async function openDemoCanvas(app: App): Promise<void> {
+  const file = app.vault.getFileByPath(DEMO_CANVAS_PATH);
+  if (!file) {
+    new Notice(`${DEMO_CANVAS_PATH} is missing from this vault.`);
+    return;
+  }
+
+  const canvasCorePlugin = app.internalPlugins.getPluginById(DEMO_CORE_PLUGIN_ID);
+  if (!canvasCorePlugin) {
+    new Notice(createPluginNameFragment('', 'Canvas', ' core plugin not found.'));
+    return;
+  }
+
+  if (!canvasCorePlugin.enabled) {
+    await canvasCorePlugin.enable(true);
+    new Notice(createPluginNameFragment('', 'Canvas', ' was off, so it was turned on to open the demo canvas.'));
+  }
+
+  await app.workspace.getLeaf('tab').openFile(file);
+}
+
+/**
+ * Opens the demo PDF in a new tab with its thumbnail sidebar open, so there is a thumbnail to right-click.
+ *
+ * Manual equivalent: open `_assets/Context menu demo.pdf` from the file explorer, then the sidebar button at
+ * the left end of the PDF toolbar.
+ */
+export async function openDemoPdf(app: App): Promise<void> {
+  const file = app.vault.getFileByPath(DEMO_PDF_PATH);
+  if (!file) {
+    new Notice(`${DEMO_PDF_PATH} is missing from this vault.`);
+    return;
+  }
+
+  const leaf = app.workspace.getLeaf('tab');
+  await leaf.openFile(file, { active: true });
+
+  // The viewer loads the document after the view is shown, and the sidebar can only be opened once it has.
+  for (let waited = 0; waited < PDF_SIDEBAR_WAIT_IN_MILLISECONDS; waited += PDF_SIDEBAR_POLL_IN_MILLISECONDS) {
+    const pdfSidebar = castTo<PdfViewWithSidebar>(leaf.view).viewer?.child?.pdfViewer?.pdfSidebar;
+    if (pdfSidebar?.isOpen) {
+      return;
+    }
+    pdfSidebar?.open();
+    await sleep(PDF_SIDEBAR_POLL_IN_MILLISECONDS);
+  }
+}
+
+/**
+ * Opens the **All properties** view and the **Web viewer**'s History view in the left sidebar, so there is a
+ * property and a visited page to right-click.
+ *
+ * The **Web viewer** core plugin is off by default, so this turns it on, and an empty history gets one entry
+ * for `https://obsidian.md/`, so the History view has something to show without visiting a page first.
+ *
+ * Manual equivalent: **All properties** from the command palette; then turn on **Web viewer** in
+ * **Settings -> Core plugins**, open a page in it, and run **Web viewer: Show history**.
+ */
+export async function showAllPropertiesAndHistoryViews(app: App): Promise<void> {
+  const propertiesCorePlugin = app.internalPlugins.getPluginById('properties');
+  const webViewerCorePlugin = app.internalPlugins.getPluginById('webviewer');
+  if (!propertiesCorePlugin || !webViewerCorePlugin) {
+    new Notice('The Properties view or Web viewer core plugin was not found. The Web viewer exists only on the desktop.');
+    return;
+  }
+
+  if (!propertiesCorePlugin.enabled) {
+    await propertiesCorePlugin.enable(true);
+  }
+  if (!webViewerCorePlugin.enabled) {
+    await webViewerCorePlugin.enable(true);
+    new Notice(createPluginNameFragment('', 'Web viewer', ' was off, so it was turned on to show its history.'));
+  }
+
+  const { db: historyDatabase } = castTo<WebViewerPluginInstance>(webViewerCorePlugin.instance);
+  for (let waited = 0; historyDatabase.db === null && waited < HISTORY_STORE_WAIT_IN_MILLISECONDS; waited += HISTORY_STORE_POLL_IN_MILLISECONDS) {
+    await sleep(HISTORY_STORE_POLL_IN_MILLISECONDS);
+  }
+  const historyItems = await historyDatabase.getHistoryItems();
+  if (historyItems.length === 0) {
+    await historyDatabase.addHistoryItem(DEMO_HISTORY_URL, DEMO_HISTORY_TITLE);
+  }
+
+  await app.workspace.ensureSideLeaf('all-properties', 'left', { reveal: true });
+  await app.workspace.ensureSideLeaf('webviewer-history', 'left', { reveal: true });
+}
+
+/**
+ * Bookmarks the context-menu note, if it is not bookmarked yet, and reveals the **Bookmarks** view, so there
+ * is a bookmark to right-click.
+ *
+ * Manual equivalent: **Bookmark...** from the note's own menu, then the bookmark icon in the left sidebar.
+ */
+export async function showBookmarksView(app: App): Promise<void> {
+  const bookmarks = app.internalPlugins.getEnabledPluginById('bookmarks');
+  if (!bookmarks) {
+    new Notice('Turn on the Bookmarks core plugin in Settings -> Core plugins first.');
+    return;
+  }
+
+  if (bookmarks.items.every((item) => item.path !== CONTEXT_MENU_NOTE_PATH)) {
+    bookmarks.addItem({ ctime: Date.now(), path: CONTEXT_MENU_NOTE_PATH, title: '', type: 'file' });
+  }
+
+  await app.workspace.ensureSideLeaf('bookmarks', 'left', { reveal: true });
+}
+
+/**
+ * Lists the community plugins that are loaded right now, straight from the plugin's API.
+ *
+ * This is the question the events cannot answer: nothing has changed, so nothing has fired, and a listener
+ * that has only just loaded still has to start from somewhere.
+ *
+ * Manual equivalent: open **Settings -> Community plugins** and read the toggles — with the caveat that the
+ * API answers for what is actually LOADED, which is not the same list when community plugins are switched
+ * off wholesale.
+ */
+export async function showEnabledCommunityPlugins(app: App): Promise<void> {
+  const moreEventsApi = await getApi(app);
+  const enabledCommunityPluginIds = moreEventsApi.getEnabledCommunityPluginIds();
+  new Notice(
+    `${String(enabledCommunityPluginIds.length)} community plugins loaded:\n${enabledCommunityPluginIds.join(', ')}`,
+    NOTICE_DURATION_IN_MILLISECONDS
+  );
+}
+
+/**
+ * Lists the core plugins that are enabled right now, straight from the plugin's API.
+ *
+ * Manual equivalent: open **Settings -> Core plugins** and read the toggles.
+ */
+export async function showEnabledCorePlugins(app: App): Promise<void> {
+  const moreEventsApi = await getApi(app);
+  const enabledCorePluginIds = moreEventsApi.getEnabledCorePluginIds();
+  new Notice(
+    `${String(enabledCorePluginIds.length)} core plugins enabled:\n${enabledCorePluginIds.join(', ')}`,
+    NOTICE_DURATION_IN_MILLISECONDS
+  );
+}
+
+/**
+ * Asks the API whether one named core plugin is enabled.
+ *
+ * Manual equivalent: find the **Canvas** row in **Settings -> Core plugins**.
+ */
+export async function showWhetherCanvasIsEnabled(app: App): Promise<void> {
+  const moreEventsApi = await getApi(app);
+  const isEnabled = moreEventsApi.isCorePluginEnabled(DEMO_CORE_PLUGIN_ID);
+  new Notice(createPluginNameFragment('', 'Canvas', ` is ${isEnabled ? 'enabled' : 'disabled'}.`));
+}
+
+/**
+ * Asks the API whether the throwaway demo plugin is loaded — the same answer as the list above, for the one
+ * plugin a caller actually cares about.
+ *
+ * Press the toggle button on **02 Community plugin events** and then press this again: the answer follows
+ * immediately, because the API reads live state rather than a cached copy.
+ *
+ * Manual equivalent: find that plugin's row in **Settings -> Community plugins**.
+ */
+export async function showWhetherDemoCommunityPluginIsEnabled(app: App): Promise<void> {
+  const moreEventsApi = await getApi(app);
+  const isEnabled = moreEventsApi.isCommunityPluginEnabled(DEMO_COMMUNITY_PLUGIN_ID);
+  new Notice(createPluginNameFragment('', DEMO_COMMUNITY_PLUGIN_NAME, ` is ${isEnabled ? 'loaded' : 'not loaded'}.`));
+}
+
+/**
+ * Subscribes to the **All properties** and History menu events and adds one item to each menu, until the
+ * stop button below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToAllPropertiesAndHistoryMenus(app: App): void {
+  if (allPropertiesAndHistoryMenuListening.component) {
+    new Notice('Already listening. Right-click a property in All properties, or a page in the History view.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(ALL_PROPERTIES_MENU_EVENT_NAME, (menu, _leaf, propertyNames) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Name these properties (added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`${String(propertyNames.length)} ${propertyNames.length === 1 ? 'property' : 'properties'}:\n${propertyNames.join('\n')}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(WEB_VIEWER_HISTORY_MENU_EVENT_NAME, (menu, _leaf, historyItem) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which page is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`${historyItem.title || '(no title)'}\n${historyItem.url}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  allPropertiesAndHistoryMenuListening.component = component;
+
+  new Notice('Listening. Now right-click a property in All properties, or a page in the History view.');
+}
+
+/**
+ * Subscribes to the Bases view menu event and adds one item to the menu, until the stop button below.
+ *
+ * Manual equivalent: the same `app.workspace.on(...)` call from your own plugin's `onload`.
+ */
+export function startListeningToBasesViewMenu(app: App): void {
+  if (basesViewMenuListening.component) {
+    new Notice('Already listening. Open a view\'s settings in a base and click its More options button.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(BASES_VIEW_MENU_EVENT_NAME, (menu, leaf, viewName) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which view is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The "${viewName}" view of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  basesViewMenuListening.component = component;
+
+  new Notice('Listening. Now open a view\'s settings in the demo base and click its More options button.');
+}
+
+/**
+ * Subscribes to both bookmarks menu events and adds one item to each menu, until the stop button below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToBookmarksMenus(app: App): void {
+  if (bookmarksMenuListening.component) {
+    new Notice('Already listening. Right-click a bookmark, or the empty area below the last one.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(BOOKMARKS_MENU_EVENT_NAME, (menu, bookmarkItems) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Describe these bookmarks (added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const descriptions = bookmarkItems.map((bookmarkItem) => `${bookmarkItem.type}: ${bookmarkItem.path ?? bookmarkItem.title ?? ''}`);
+            new Notice(`${String(bookmarkItems.length)} bookmark(s):\n${descriptions.join('\n')}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(BOOKMARKS_VIEW_MENU_EVENT_NAME, (menu, leaf) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Added by a listener to the empty area')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`This item came from a listener. The menu is for the ${leaf.view.getDisplayText()} view.`);
+          });
+      });
+    })
+  );
+  component.load();
+  bookmarksMenuListening.component = component;
+
+  new Notice('Listening. Now right-click a bookmark, or the empty area below the last one.');
+}
+
+/**
+ * Subscribes to the callout and plugin settings tab menu events and adds one item to each menu, until the stop
+ * button below.
+ *
+ * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToCalloutAndPluginSettingTabMenus(app: App): void {
+  if (calloutAndPluginSettingTabMenuListening.component) {
+    new Notice('Already listening. Right-click a callout, or a plugin\'s tab in the Settings sidebar.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(CALLOUT_MENU_EVENT_NAME, (menu, leaf, callout) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which callout is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`A "${callout.type}" callout on line ${String(callout.line + 1)} of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(CORE_PLUGIN_SETTING_TAB_MENU_EVENT_NAME, (menu, corePluginId) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which plugin is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The core plugin ${corePluginId}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(COMMUNITY_PLUGIN_SETTING_TAB_MENU_EVENT_NAME, (menu, communityPluginId) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which plugin is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const manifest = app.plugins.manifests[communityPluginId];
+            new Notice(
+              createPluginNameFragment('The ', manifest?.name ?? communityPluginId, ` community plugin (${communityPluginId})`),
+              NOTICE_DURATION_IN_MILLISECONDS
+            );
+          });
+      });
+    })
+  );
+  component.load();
+  calloutAndPluginSettingTabMenuListening.component = component;
+
+  new Notice('Listening. Now right-click the callout in this note, or a plugin\'s tab in the Settings sidebar.');
+}
+
+/**
+ * Subscribes to the canvas view, node, connection, selection and selection toolbar menu events and the ribbon menu
+ * event, and adds one item to each menu, until the stop button below.
+ *
+ * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToCanvasAndRibbonMenus(app: App): void {
+  if (canvasAndRibbonMenuListening.component) {
+    new Notice('Already listening. Right-click the canvas, a card, the connection or a selection, or the ribbon below its icons.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(CANVAS_VIEW_MENU_EVENT_NAME, (menu, leaf, position) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Where was the click? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`${leaf.getDisplayText()}: x ${String(Math.round(position.x))}, y ${String(Math.round(position.y))} in canvas coordinates.`);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(CANVAS_NODE_MENU_EVENT_NAME, (menu, leaf, node) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which node is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`${leaf.getDisplayText()}: a ${node.type} node, ${String(node.width)} x ${String(node.height)}, id ${node.id}`);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(CANVAS_EDGE_MENU_EVENT_NAME, (menu, leaf, edge) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('What does this connect? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`This connection goes from node ${edge.fromNode} to node ${edge.toNode} in ${leaf.getDisplayText()}.`);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(CANVAS_SELECTION_MENU_EVENT_NAME, (menu, leaf, selection) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('What is selected? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`In ${leaf.getDisplayText()}: ${String(selection.nodes.length)} node(s) and ${String(selection.edges.length)} connection(s).`);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(CANVAS_NODE_CONNECTION_DROP_MENU_EVENT_NAME, (menu, leaf, fromNode, drop) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Where was this dropped? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`In ${leaf.getDisplayText()}: dragged out of the ${drop.fromSide} side of node ${fromNode.id}, dropped at ${String(Math.round(drop.position.x))}, ${String(Math.round(drop.position.y))}.`);
+          });
+      });
+    })
+  );
+  for (const eventName of [CANVAS_ALIGN_MENU_EVENT_NAME, CANVAS_GROUP_BACKGROUND_MENU_EVENT_NAME, CANVAS_LINE_DIRECTION_MENU_EVENT_NAME] as const) {
+    component.registerEvent(
+      app.workspace.on(eventName, (menu, leaf, selection) => {
+        menu.addItem((item) => {
+          item
+            .setTitle('What will this act on? (Added by a listener)')
+            .setIcon('lucide-info')
+            .onClick(() => {
+              new Notice(`In ${leaf.getDisplayText()}: ${String(selection.nodes.length)} node(s) and ${String(selection.edges.length)} connection(s) are selected.`);
+            });
+        });
+      })
+    );
+  }
+  component.registerEvent(
+    app.workspace.on(RIBBON_MENU_EVENT_NAME, (menu, side) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Added by a listener to the ribbon')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`This item came from a listener. The menu is for the ${side} ribbon.`);
+          });
+      });
+    })
+  );
+  component.load();
+  canvasAndRibbonMenuListening.component = component;
+
+  new Notice('Listening. Now right-click the canvas, a card, the connection or a selection, or the ribbon below its icons.');
+}
+
+/**
  * Subscribes to both community-plugin events and shows a notice for each one, until the stop button below.
  *
  * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
  */
 export function startListeningToCommunityPlugins(app: App): void {
-  if (communityPluginListeningComponent) {
+  if (communityPluginListening.component) {
     new Notice('Already listening. Toggle a community plugin in Settings -> Community plugins.');
     return;
   }
@@ -1307,7 +719,7 @@ export function startListeningToCommunityPlugins(app: App): void {
     })
   );
   component.load();
-  communityPluginListeningComponent = component;
+  communityPluginListening.component = component;
 
   new Notice('Listening. Now toggle a community plugin — the button below brings its own.');
 }
@@ -1318,7 +730,7 @@ export function startListeningToCommunityPlugins(app: App): void {
  * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
  */
 export function startListeningToCorePlugins(app: App): void {
-  if (corePluginListeningComponent) {
+  if (corePluginListening.component) {
     new Notice('Already listening. Toggle a core plugin in Settings -> Core plugins.');
     return;
   }
@@ -1335,14 +747,696 @@ export function startListeningToCorePlugins(app: App): void {
     })
   );
   component.load();
-  corePluginListeningComponent = component;
+  corePluginListening.component = component;
 
   new Notice('Listening. Now toggle a core plugin in Settings -> Core plugins.');
 }
 
+/**
+ * Subscribes to the external image and Bases board column menu events and adds one item to each menu, until the
+ * stop button below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToExternalImageAndBasesKanbanColumnMenus(app: App): void {
+  if (externalImageAndBasesKanbanColumnMenuListening.component) {
+    new Notice('Already listening. Right-click an image embedded from a URL, or a column of a base\'s board.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(EXTERNAL_IMAGE_MENU_EVENT_NAME, (menu, leaf, image) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which image is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const shownUrl = image.url.length > MAX_SHOWN_URL_LENGTH ? `${image.url.slice(0, MAX_SHOWN_URL_LENGTH)}...` : image.url;
+            new Notice(`The image on line ${String(image.line + 1)} of ${leaf.getDisplayText()}, from ${shownUrl}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(BASES_KANBAN_COLUMN_MENU_EVENT_NAME, (menu, leaf, column) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which column is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const groupText = column.groupKey === null ? 'the column of the notes with no value' : `the "${column.groupKey}" column`;
+            new Notice(`${groupText} of the "${column.viewName}" view of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  externalImageAndBasesKanbanColumnMenuListening.component = component;
+
+  new Notice('Listening. Now right-click the image in this note, or a column of the demo board.');
+}
+
+/**
+ * Subscribes to the note margin, **Properties** heading and **Search** results menu events and adds one item to each
+ * menu, until the stop button below.
+ *
+ * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToNoteAndSearchMenus(app: App): void {
+  if (noteAndSearchMenuListening.component) {
+    new Notice('Already listening. Right-click this note\'s margin or its Properties heading, or click a search\'s result count.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(MARKDOWN_VIEWPORT_MENU_EVENT_NAME, (menu, view, mode) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which note is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const modeText = mode === 'preview' ? 'Reading view' : 'editor';
+            new Notice(`The ${modeText} of "${view.file?.path ?? 'no file'}"`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(MARKDOWN_PROPERTIES_MENU_EVENT_NAME, (menu, file) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Whose properties are these? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The properties of "${file?.path ?? 'no file'}"`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(SEARCH_RESULTS_MENU_EVENT_NAME, (menu, searchView) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('How many results? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const resultCount = searchView.containerEl.querySelectorAll('.search-result').length;
+            new Notice(`${String(resultCount)} file(s) found`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  noteAndSearchMenuListening.component = component;
+
+  new Notice('Listening. Now right-click this note\'s margin or its Properties heading, or click a search\'s result count.');
+}
+
+/**
+ * Subscribes to the PDF toolbar, thumbnail, outline and page menu events and adds one item to each menu, until the stop
+ * button below.
+ *
+ * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToPdfMenus(app: App): void {
+  if (pdfMenuListening.component) {
+    new Notice('Already listening. Right-click a page thumbnail, an outline entry or a page of the PDF.');
+    return;
+  }
+
+  function addWhichPageItem(menu: Menu, leaf: WorkspaceLeaf, pageNumber: number): void {
+    menu.addItem((item) => {
+      item
+        .setTitle('Which page is this? (Added by a listener)')
+        .setIcon('lucide-info')
+        .onClick(() => {
+          new Notice(`${leaf.getDisplayText()}: page ${String(pageNumber)}`, NOTICE_DURATION_IN_MILLISECONDS);
+        });
+    });
+  }
+
+  const component = new Component();
+  for (const eventName of [PDF_DISPLAY_MENU_EVENT_NAME, PDF_SIDEBAR_MENU_EVENT_NAME] as const) {
+    component.registerEvent(app.workspace.on(eventName, (menu, leaf) => {
+      menu.addItem((item) => item
+        .setTitle('Which PDF is this? (Added by a listener)')
+        .setIcon('lucide-info')
+        .onClick(() => { new Notice(leaf.getDisplayText(), NOTICE_DURATION_IN_MILLISECONDS); }));
+    }));
+  }
+  component.registerEvent(app.workspace.on(PDF_THUMBNAIL_MENU_EVENT_NAME, addWhichPageItem));
+  component.registerEvent(app.workspace.on(PDF_PAGE_MENU_EVENT_NAME, addWhichPageItem));
+  component.registerEvent(
+    app.workspace.on(PDF_OUTLINE_MENU_EVENT_NAME, (menu, leaf, outlineItem) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which outline entry is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`${leaf.getDisplayText()}: "${outlineItem.title}", page ${String(outlineItem.pageNumber)}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  pdfMenuListening.component = component;
+
+  new Notice('Listening. Now right-click a page thumbnail, an outline entry or a page of the PDF.');
+}
+
+/**
+ * Subscribes to the property and CSS snippet menu events and adds one item to each menu, until the stop button
+ * below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToPropertyAndCssSnippetMenus(app: App): void {
+  if (propertyAndCssSnippetMenuListening.component) {
+    new Notice('Already listening. Click a property\'s icon, or right-click a snippet in Settings -> Appearance -> CSS snippets.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(PROPERTY_MENU_EVENT_NAME, (menu, leaf, property) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which property is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The "${property.key}" property of ${leaf.getDisplayText()}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(CSS_SNIPPET_MENU_EVENT_NAME, (menu, snippet) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which snippet is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The "${snippet.name}" CSS snippet`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  propertyAndCssSnippetMenuListening.component = component;
+
+  new Notice('Listening. Now click the icon of demo-topics in this note\'s properties, or right-click a snippet in Settings -> Appearance -> CSS snippets.');
+}
+
+/**
+ * Subscribes to the property value and Bases column header menu events and adds one item to each menu, until
+ * the stop button below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToPropertyValueAndBasesColumnMenus(app: App): void {
+  if (propertyValueAndBasesColumnMenuListening.component) {
+    new Notice('Already listening. Right-click a value of a list property, or a column header of a base\'s table.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(PROPERTY_VALUE_MENU_EVENT_NAME, (menu, leaf, value) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which value is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(
+              `"${value.value}", value ${String(value.index + 1)} of the "${value.key}" property of ${leaf.getDisplayText()}`,
+              NOTICE_DURATION_IN_MILLISECONDS
+            );
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(BASES_COLUMN_MENU_EVENT_NAME, (menu, leaf, column) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which column is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(
+              `The ${column.propertyId} column of the "${column.viewName}" view of ${leaf.getDisplayText()}`,
+              NOTICE_DURATION_IN_MILLISECONDS
+            );
+          });
+      });
+    })
+  );
+  component.load();
+  propertyValueAndBasesColumnMenuListening.component = component;
+
+  new Notice('Listening. Now right-click a value of demo-topics in this note\'s properties, or a column header of the demo base.');
+}
+
+/**
+ * Subscribes to the sidebar toggle and community plugin row menu events and adds one item to each menu, until
+ * the stop button below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToSidebarToggleAndCommunityPluginMenus(app: App): void {
+  if (sidebarToggleAndCommunityPluginMenuListening.component) {
+    new Notice('Already listening. Right-click a sidebar toggle button, or a plugin in Settings -> Community plugins.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(SIDEBAR_TOGGLE_MENU_EVENT_NAME, (menu, side) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which sidebar is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The ${side} sidebar`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(COMMUNITY_PLUGIN_MENU_EVENT_NAME, (menu, communityPluginId) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which plugin is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const manifest = app.plugins.manifests[communityPluginId];
+            new Notice(
+              createPluginNameFragment('', manifest?.name ?? communityPluginId, ` (${communityPluginId}), version ${manifest?.version ?? 'unknown'}`),
+              NOTICE_DURATION_IN_MILLISECONDS
+            );
+          });
+      });
+    })
+  );
+  component.load();
+  sidebarToggleAndCommunityPluginMenuListening.component = component;
+
+  new Notice('Listening. Now right-click a sidebar toggle button, or a plugin in Settings -> Community plugins.');
+}
+
+/**
+ * Subscribes to the table cell and drag handle menu events and adds one item to each menu, until the stop
+ * button below.
+ *
+ * Manual equivalent: the same two `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToTableMenus(app: App): void {
+  if (tableMenuListening.component) {
+    new Notice('Already listening. Right-click a cell of the table, or one of its drag handles.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(TABLE_CELL_MENU_EVENT_NAME, (menu, leaf, cell) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which cell is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const selection = cell.selectedCells.length > 0 ? `, in a selection of ${String(cell.selectedCells.length)} cells` : '';
+            new Notice(
+              `Row ${String(cell.row)}, column ${String(cell.column)}${selection}, of the table on line ${String(cell.line + 1)} of ${leaf.getDisplayText()}`,
+              NOTICE_DURATION_IN_MILLISECONDS
+            );
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(TABLE_HANDLE_MENU_EVENT_NAME, (menu, leaf, handle) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which handle is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(
+              `The handle of ${handle.axis} ${String(handle.index)} of the table on line ${String(handle.line + 1)} of ${leaf.getDisplayText()}`,
+              NOTICE_DURATION_IN_MILLISECONDS
+            );
+          });
+      });
+    })
+  );
+  component.load();
+  tableMenuListening.component = component;
+
+  new Notice('Listening. Now right-click a cell of the table in this note, or one of its drag handles.');
+}
+
+/**
+ * Subscribes to the vault name, leaf, tab group and history menu events and adds one item to each menu, until the
+ * stop button below.
+ *
+ * Manual equivalent: the same four `app.workspace.on(...)` calls from your own plugin's `onload`.
+ */
+export function startListeningToVaultAndTabMenus(app: App): void {
+  if (vaultAndTabMenuListening.component) {
+    new Notice('Already listening. Right-click the vault name, a tab or the back arrow, or click the chevron right of the tabs.');
+    return;
+  }
+
+  const component = new Component();
+  component.registerEvent(
+    app.workspace.on(VAULT_MENU_EVENT_NAME, (menu) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which vault is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The vault "${app.vault.getName()}"`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(LEAF_MENU_EVENT_NAME, (menu, leaf) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which tab is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            new Notice(`The tab "${leaf.getDisplayText()}"`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(TAB_GROUP_MENU_EVENT_NAME, (menu, tabGroup) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which tab group is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const tabTitles: string[] = [];
+            app.workspace.iterateAllLeaves((leaf) => {
+              if (leaf.parent === tabGroup) {
+                tabTitles.push(leaf.getDisplayText());
+              }
+            });
+            new Notice(`The tab group holding ${tabTitles.join(', ')}`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.registerEvent(
+    app.workspace.on(HISTORY_MENU_EVENT_NAME, (menu, leaf, direction) => {
+      menu.addItem((item) => {
+        item
+          .setTitle('Which history is this? (Added by a listener)')
+          .setIcon('lucide-info')
+          .onClick(() => {
+            const pages = direction === 'back' ? leaf.history.backHistory : leaf.history.forwardHistory;
+            new Notice(`${String(pages.length)} page(s) ${direction} in the tab "${leaf.getDisplayText()}"`, NOTICE_DURATION_IN_MILLISECONDS);
+          });
+      });
+    })
+  );
+  component.load();
+  vaultAndTabMenuListening.component = component;
+
+  new Notice('Listening. Now right-click the vault name or this tab, or click the chevron right of the tabs.');
+}
+
+/**
+ * Drops both **All properties** and History menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToAllPropertiesAndHistoryMenus(): void {
+  if (!allPropertiesAndHistoryMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  allPropertiesAndHistoryMenuListening.component.unload();
+  allPropertiesAndHistoryMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Stops the listener the start button above registered.
+ *
+ * Manual equivalent: unloading the component that registered it, which a plugin gets for free when it is disabled.
+ */
+export function stopListeningToBasesViewMenu(): void {
+  if (!basesViewMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  basesViewMenuListening.component.unload();
+  basesViewMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops both bookmarks menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToBookmarksMenus(): void {
+  if (!bookmarksMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  bookmarksMenuListening.component.unload();
+  bookmarksMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the callout and plugin settings tab menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToCalloutAndPluginSettingTabMenus(): void {
+  if (!calloutAndPluginSettingTabMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  calloutAndPluginSettingTabMenuListening.component.unload();
+  calloutAndPluginSettingTabMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the canvas and ribbon menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToCanvasAndRibbonMenus(): void {
+  if (!canvasAndRibbonMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  canvasAndRibbonMenuListening.component.unload();
+  canvasAndRibbonMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the external image and Bases board column menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToExternalImageAndBasesKanbanColumnMenus(): void {
+  if (!externalImageAndBasesKanbanColumnMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  externalImageAndBasesKanbanColumnMenuListening.component.unload();
+  externalImageAndBasesKanbanColumnMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the note margin, **Properties** heading and **Search** results menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToNoteAndSearchMenus(): void {
+  if (!noteAndSearchMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  noteAndSearchMenuListening.component.unload();
+  noteAndSearchMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the PDF menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToPdfMenus(): void {
+  if (!pdfMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  pdfMenuListening.component.unload();
+  pdfMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the property and CSS snippet menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToPropertyAndCssSnippetMenus(): void {
+  if (!propertyAndCssSnippetMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  propertyAndCssSnippetMenuListening.component.unload();
+  propertyAndCssSnippetMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the property value and Bases column header menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToPropertyValueAndBasesColumnMenus(): void {
+  if (!propertyValueAndBasesColumnMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  propertyValueAndBasesColumnMenuListening.component.unload();
+  propertyValueAndBasesColumnMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the sidebar toggle and community plugin row menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToSidebarToggleAndCommunityPluginMenus(): void {
+  if (!sidebarToggleAndCommunityPluginMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  sidebarToggleAndCommunityPluginMenuListening.component.unload();
+  sidebarToggleAndCommunityPluginMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the table cell and drag handle menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToTableMenus(): void {
+  if (!tableMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  tableMenuListening.component.unload();
+  tableMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Drops the vault name, leaf and tab group menu subscriptions.
+ *
+ * Manual equivalent: unloading the component that registered them, which a plugin gets for free when it is
+ * disabled.
+ */
+export function stopListeningToVaultAndTabMenus(): void {
+  if (!vaultAndTabMenuListening.component) {
+    new Notice('Not listening.');
+    return;
+  }
+
+  vaultAndTabMenuListening.component.unload();
+  vaultAndTabMenuListening.component = null;
+  new Notice('Stopped listening.');
+}
+
+/**
+ * Treats a value as the given type, for an Obsidian object no typings describe.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- The type parameter is the cast's target.
+function castTo<T>(value: unknown): T {
+  return value as T;
+}
+
+/**
+ * Describes the added, changed and removed ids of one kind of canvas item, for a notice.
+ */
+function describeCanvasItemChanges(changes: CanvasItemChanges): string {
+  return describeCanvasItemIds('added', changes.added) + describeCanvasItemIds('changed', changes.changed)
+    + describeCanvasItemIds('removed', changes.removed);
+}
+
+/**
+ * Describes one list of canvas item ids, or nothing when it is empty.
+ */
+function describeCanvasItemIds(kind: string, ids: readonly string[]): string {
+  return ids.length === 0 ? '' : ` ${kind} ${ids.join(', ')};`;
+}
+
 const NEW_FILE_READY_EVENT_NAME = 'more-events:new-file-ready';
 const NEW_FILE_READY_DEMO_NOTE_PATH = 'New file ready demo.md';
-let newFileReadyListeningComponent: Component | null = null;
+const newFileReadyListening: ListeningComponentHolder = { component: null };
+
+/**
+ * Creates the demo note the way an `obsidian://new?file=...&content=...` link does, replacing it when it is
+ * already there.
+ *
+ * Manual equivalent: opening such a link, or clipping a page with Web Clipper.
+ */
+export async function createNoteThroughObsidianUri(app: App): Promise<void> {
+  const existingFile = app.vault.getFileByPath(NEW_FILE_READY_DEMO_NOTE_PATH);
+  if (existingFile) {
+    await app.fileManager.trashFile(existingFile);
+  }
+
+  // `obsidian-typings` declares an `index__` pseudo-member on `ObsidianProtocolData` that no real link carries.
+  const params = {
+    action: 'new',
+    content: 'This note was created by `obsidian://new`, which writes its content after creating it.',
+    file: NEW_FILE_READY_DEMO_NOTE_PATH,
+    silent: 'true'
+  };
+  await app.workspace.protocolHandler.handlers.get('new')?.(castTo<ObsidianProtocolData>(params));
+}
 
 /**
  * Subscribes to `more-events:new-file-ready` and, for comparison, to Obsidian's own `create`, and shows a notice
@@ -1351,7 +1445,7 @@ let newFileReadyListeningComponent: Component | null = null;
  * Manual equivalent: the same two `on(...)` calls from your own plugin's `onload`.
  */
 export function startListeningToNewFileReady(app: App): void {
-  if (newFileReadyListeningComponent) {
+  if (newFileReadyListening.component) {
     new Notice('Already listening. Create a note with the button below.');
     return;
   }
@@ -1371,29 +1465,9 @@ export function startListeningToNewFileReady(app: App): void {
     })
   );
   component.load();
-  newFileReadyListeningComponent = component;
+  newFileReadyListening.component = component;
 
   new Notice('Listening. Now create a note with the button below.');
-}
-
-/**
- * Creates the demo note the way an `obsidian://new?file=...&content=...` link does, replacing it when it is
- * already there.
- *
- * Manual equivalent: opening such a link, or clipping a page with Web Clipper.
- */
-export async function createNoteThroughObsidianUri(app: App): Promise<void> {
-  const existingFile = app.vault.getFileByPath(NEW_FILE_READY_DEMO_NOTE_PATH);
-  if (existingFile) {
-    await app.fileManager.trashFile(existingFile);
-  }
-
-  await app.workspace.protocolHandler.handlers.get('new')?.({
-    action: 'new',
-    content: 'This note was created by `obsidian://new`, which writes its content after creating it.',
-    file: NEW_FILE_READY_DEMO_NOTE_PATH,
-    silent: 'true'
-  } as ObsidianProtocolData);
 }
 
 /**
@@ -1403,18 +1477,18 @@ export async function createNoteThroughObsidianUri(app: App): Promise<void> {
  * disabled.
  */
 export function stopListeningToNewFileReady(): void {
-  if (!newFileReadyListeningComponent) {
+  if (!newFileReadyListening.component) {
     new Notice('Not listening.');
     return;
   }
 
-  newFileReadyListeningComponent.unload();
-  newFileReadyListeningComponent = null;
+  newFileReadyListening.component.unload();
+  newFileReadyListening.component = null;
   new Notice('Stopped listening.');
 }
 
 const TASK_CHECKBOX_CLICKED_EVENT_NAME = 'more-events:task-checkbox-clicked';
-let taskCheckboxListeningComponent: Component | null = null;
+const taskCheckboxListening: ListeningComponentHolder = { component: null };
 
 /**
  * The click `more-events:task-checkbox-clicked` hands over, as far as the demo shows it.
@@ -1434,7 +1508,7 @@ interface TaskCheckboxClickLike {
  * Manual equivalent: the same `on(...)` call from your own plugin's `onload`.
  */
 export function startListeningToTaskCheckboxes(app: App): void {
-  if (taskCheckboxListeningComponent) {
+  if (taskCheckboxListening.component) {
     new Notice('Already listening. Click a task checkbox.');
     return;
   }
@@ -1449,7 +1523,7 @@ export function startListeningToTaskCheckboxes(app: App): void {
     })
   );
   component.load();
-  taskCheckboxListeningComponent = component;
+  taskCheckboxListening.component = component;
 
   new Notice('Listening. Now click a task checkbox, in Reading view or in Live Preview.');
 }
@@ -1460,13 +1534,13 @@ export function startListeningToTaskCheckboxes(app: App): void {
  * Manual equivalent: unloading the component that registered it, which a plugin gets for free when it is disabled.
  */
 export function stopListeningToTaskCheckboxes(): void {
-  if (!taskCheckboxListeningComponent) {
+  if (!taskCheckboxListening.component) {
     new Notice('Not listening.');
     return;
   }
 
-  taskCheckboxListeningComponent.unload();
-  taskCheckboxListeningComponent = null;
+  taskCheckboxListening.component.unload();
+  taskCheckboxListening.component = null;
   new Notice('Stopped listening.');
 }
 
@@ -1475,7 +1549,7 @@ const CANVAS_NODE_EDITING_CHANGED_EVENT_NAME = 'more-events:canvas-node-editing-
 const CANVAS_READ_ONLY_CHANGED_EVENT_NAME = 'more-events:canvas-read-only-changed';
 const CANVAS_SELECTION_CHANGED_EVENT_NAME = 'more-events:canvas-selection-changed';
 const CANVAS_TOOLBAR_RENDERED_EVENT_NAME = 'more-events:canvas-toolbar-rendered';
-let canvasEventListeningComponent: Component | null = null;
+const canvasEventListening: ListeningComponentHolder = { component: null };
 
 /**
  * Subscribes to the five canvas events, shows a notice for each, and adds a button to the selection toolbar, until
@@ -1484,7 +1558,7 @@ let canvasEventListeningComponent: Component | null = null;
  * Manual equivalent: the same `app.workspace.on(...)` calls from your own plugin's `onload`.
  */
 export function startListeningToCanvasEvents(app: App): void {
-  if (canvasEventListeningComponent) {
+  if (canvasEventListening.component) {
     new Notice('Already listening. Select, move or edit a card on the demo canvas.');
     return;
   }
@@ -1497,9 +1571,8 @@ export function startListeningToCanvasEvents(app: App): void {
   );
   component.registerEvent(
     app.workspace.on(CANVAS_CONTENT_CHANGED_EVENT_NAME, (_leaf, change) => {
-      const describe = (kind: string, ids: readonly string[]): string => ids.length === 0 ? '' : ` ${kind} ${ids.join(', ')};`;
-      const nodes = describe('added', change.nodes.added) + describe('changed', change.nodes.changed) + describe('removed', change.nodes.removed);
-      const edges = describe('added', change.edges.added) + describe('changed', change.edges.changed) + describe('removed', change.edges.removed);
+      const nodes = describeCanvasItemChanges(change.nodes);
+      const edges = describeCanvasItemChanges(change.edges);
       new Notice(`${CANVAS_CONTENT_CHANGED_EVENT_NAME}: nodes${nodes || ' unchanged;'} connections${edges || ' unchanged'}`, NOTICE_DURATION_IN_MILLISECONDS);
     })
   );
@@ -1517,7 +1590,7 @@ export function startListeningToCanvasEvents(app: App): void {
     app.workspace.on(CANVAS_TOOLBAR_RENDERED_EVENT_NAME, (_leaf, toolbarEl, selection) => {
       const buttonEl = toolbarEl.createEl('button', { cls: 'clickable-icon' });
       setIcon(buttonEl, 'lucide-info');
-      setTooltip(buttonEl, 'What is selected? (added by a listener)', { placement: 'top' });
+      setTooltip(buttonEl, 'What is selected? (Added by a listener)', { placement: 'top' });
       buttonEl.addEventListener('click', () => {
         const ids = [...selection.nodes, ...selection.edges].map((item) => item.id).join(', ');
         new Notice(`Selected: ${ids}`);
@@ -1525,7 +1598,7 @@ export function startListeningToCanvasEvents(app: App): void {
     })
   );
   component.load();
-  canvasEventListeningComponent = component;
+  canvasEventListening.component = component;
 
   new Notice('Listening. Now select, move or edit a card on the demo canvas.');
 }
@@ -1537,13 +1610,13 @@ export function startListeningToCanvasEvents(app: App): void {
  * disabled.
  */
 export function stopListeningToCanvasEvents(): void {
-  if (!canvasEventListeningComponent) {
+  if (!canvasEventListening.component) {
     new Notice('Not listening.');
     return;
   }
 
-  canvasEventListeningComponent.unload();
-  canvasEventListeningComponent = null;
+  canvasEventListening.component.unload();
+  canvasEventListening.component = null;
   new Notice('Stopped listening.');
 }
 
@@ -1554,13 +1627,13 @@ export function stopListeningToCanvasEvents(): void {
  * disabled.
  */
 export function stopListeningToCommunityPlugins(): void {
-  if (!communityPluginListeningComponent) {
+  if (!communityPluginListening.component) {
     new Notice('Not listening.');
     return;
   }
 
-  communityPluginListeningComponent.unload();
-  communityPluginListeningComponent = null;
+  communityPluginListening.component.unload();
+  communityPluginListening.component = null;
   new Notice('Stopped listening.');
 }
 
@@ -1571,14 +1644,36 @@ export function stopListeningToCommunityPlugins(): void {
  * disabled.
  */
 export function stopListeningToCorePlugins(): void {
-  if (!corePluginListeningComponent) {
+  if (!corePluginListening.component) {
     new Notice('Not listening.');
     return;
   }
 
-  corePluginListeningComponent.unload();
-  corePluginListeningComponent = null;
+  corePluginListening.component.unload();
+  corePluginListening.component = null;
   new Notice('Stopped listening.');
+}
+
+/**
+ * Turns the Canvas core plugin off if it is on, and on if it is off — so the core-plugin events can be seen
+ * without leaving that note.
+ *
+ * Manual equivalent: the **Canvas** toggle in **Settings -> Core plugins**.
+ */
+export async function toggleCanvasCorePlugin(app: App): Promise<void> {
+  const canvasCorePlugin = app.internalPlugins.getPluginById(DEMO_CORE_PLUGIN_ID);
+  if (!canvasCorePlugin) {
+    new Notice(createPluginNameFragment('', 'Canvas', ' core plugin not found.'));
+    return;
+  }
+
+  if (canvasCorePlugin.enabled) {
+    canvasCorePlugin.disable(true);
+  } else {
+    await canvasCorePlugin.enable(true);
+  }
+
+  await app.internalPlugins.saveConfig();
 }
 
 /**
@@ -1603,28 +1698,6 @@ export async function toggleDemoCommunityPlugin(app: App): Promise<void> {
   } else {
     await app.plugins.enablePlugin(DEMO_COMMUNITY_PLUGIN_ID);
   }
-}
-
-/**
- * Turns the Canvas core plugin off if it is on, and on if it is off — so the core-plugin events can be seen
- * without leaving that note.
- *
- * Manual equivalent: the **Canvas** toggle in **Settings -> Core plugins**.
- */
-export async function toggleCanvasCorePlugin(app: App): Promise<void> {
-  const canvasCorePlugin = app.internalPlugins.getPluginById(DEMO_CORE_PLUGIN_ID);
-  if (!canvasCorePlugin) {
-    new Notice(createPluginNameFragment('', 'Canvas', ' core plugin not found.'));
-    return;
-  }
-
-  if (canvasCorePlugin.enabled) {
-    canvasCorePlugin.disable(true);
-  } else {
-    await canvasCorePlugin.enable(true);
-  }
-
-  await app.internalPlugins.saveConfig();
 }
 
 /**
@@ -1679,7 +1752,7 @@ async function installDemoCommunityPlugin(app: App): Promise<void> {
   await app.plugins.loadManifests();
 }
 
-let rootMenuListeningComponent: Component | null = null;
+const rootMenuListening: ListeningComponentHolder = { component: null };
 
 /**
  * Adds a live item identifying which vault-root spot opened the menu.
@@ -1695,7 +1768,7 @@ export function startListeningToFileExplorerRootMenus(app: App): void {
     }));
   }));
   component.load();
-  rootMenuListeningComponent = component;
+  rootMenuListening.component = component;
   new Notice('Listening. Right-click the vault name or the empty area below the File Explorer files.');
 }
 
@@ -1703,11 +1776,25 @@ export function startListeningToFileExplorerRootMenus(app: App): void {
  * Removes the vault-root demo subscription.
  */
 export function stopListeningToFileExplorerRootMenus(): void {
-  rootMenuListeningComponent?.unload();
-  rootMenuListeningComponent = null;
+  rootMenuListening.component?.unload();
+  rootMenuListening.component = null;
 }
-let fileChangesListener: Component | null = null;
-let commandsListener: Component | null = null;
+const fileChangesListenerHolder: ListeningComponentHolder = { component: null };
+const commandsListenerHolder: ListeningComponentHolder = { component: null };
+
+/** Watches synchronous command dispatch.
+ * @param app - The application.
+ */
+export function startListeningToCommands(app: App): void {
+  stopListeningToCommands();
+  const listener = new Component();
+  listener.load();
+  commandsListenerHolder.component = listener;
+  listener.registerEvent(app.workspace.on('more-events:command-executed', (command) => {
+    new Notice(`Command: ${command.id} (${command.name})`);
+  }));
+  new Notice('Listening for commands');
+}
 
 /** Watches actual saves and indexed frontmatter changes.
  * @param app - The application.
@@ -1716,7 +1803,7 @@ export function startListeningToFileChanges(app: App): void {
   stopListeningToFileChanges();
   const listener = new Component();
   listener.load();
-  fileChangesListener = listener;
+  fileChangesListenerHolder.component = listener;
   listener.registerEvent(app.workspace.on('more-events:before-save', (file) => {
     new Notice(`Before save: ${file.path}`);
   }));
@@ -1729,113 +1816,23 @@ export function startListeningToFileChanges(app: App): void {
   new Notice('Listening for saves and frontmatter changes');
 }
 
-/** Stops the file-change demonstration. */
-export function stopListeningToFileChanges(): void {
-  fileChangesListener?.unload();
-  fileChangesListener = null;
-}
-
-/** Watches synchronous command dispatch.
- * @param app - The application.
- */
-export function startListeningToCommands(app: App): void {
-  stopListeningToCommands();
-  const listener = new Component();
-  listener.load();
-  commandsListener = listener;
-  listener.registerEvent(app.workspace.on('more-events:command-executed', (command) => {
-    new Notice(`Command: ${command.id} (${command.name})`);
-  }));
-  new Notice('Listening for commands');
-}
-
-/** Stops the command demonstration. */
+/**
+Stops the command demonstration.
+*/
 export function stopListeningToCommands(): void {
-  commandsListener?.unload();
-  commandsListener = null;
+  commandsListenerHolder.component?.unload();
+  commandsListenerHolder.component = null;
 }
 
-let workspaceListener: Component | null = null;
-
-/** Watches leaf, mode and preview transitions.
- * @param app - The application.
- */
-export function startListeningToWorkspaceEvents(app: App): void {
-  stopListeningToWorkspaceEvents();
-  const listener = new Component();
-  listener.load();
-  workspaceListener = listener;
-  listener.registerEvent(app.workspace.on('more-events:leaf-closed', (_leaf, file) => {
-    new Notice(`Closed tab: ${file?.path ?? 'no file'}`);
-  }));
-  listener.registerEvent(app.workspace.on('more-events:leaf-visibility-changed', (leaf, isVisible) => {
-    new Notice(`Tab ${leaf.id}: ${isVisible ? 'visible' : 'hidden'}`);
-  }));
-  listener.registerEvent(app.workspace.on('more-events:markdown-mode-changed', (_leaf, mode) => {
-    new Notice(`Markdown mode: ${mode}`);
-  }));
-  listener.registerEvent(app.workspace.on('more-events:markdown-preview-rendered', (_leaf, file) => {
-    new Notice(`Preview rendered: ${file.path}`);
-  }));
-  listener.registerEvent(app.workspace.on('more-events:before-link-open', (_leaf, request) => {
-    new Notice(`Before link: ${request.linktext} from ${request.sourcePath}`);
-  }));
-  new Notice('Listening. Switch tabs, change Reading/editing mode, or close a tab.');
+/**
+Stops the file-change demonstration.
+*/
+export function stopListeningToFileChanges(): void {
+  fileChangesListenerHolder.component?.unload();
+  fileChangesListenerHolder.component = null;
 }
 
-/** Stops the workspace demonstration. */
-export function stopListeningToWorkspaceEvents(): void {
-  workspaceListener?.unload();
-  workspaceListener = null;
-}
-
-/** Reloads the announcer with a readiness listener already registered.
- * @param app - The application.
- */
-export async function demonstrateIndexReadiness(app: App): Promise<void> {
-  const listener = new Component();
-  listener.load();
-  const ready = new Promise<void>((resolve) => {
-    listener.registerEvent(app.workspace.on('more-events:index-ready', () => {
-      new Notice('Metadata parsing and link resolution are ready.');
-      resolve();
-    }));
-  });
-  try {
-    await app.plugins.disablePlugin(PLUGIN_ID);
-    if (!await app.plugins.enablePlugin(PLUGIN_ID)) throw new Error('Could not reload More Events');
-    await ready;
-  } finally {
-    listener.unload();
-  }
-}
-
-/** Removes only the throwaway plugin this demo created, listening before the operation.
- * @param app - The application.
- */
-export async function uninstallDemoCommunityPlugin(app: App): Promise<void> {
-  await installDemoCommunityPlugin(app);
-  const listener = new Component();
-  listener.load();
-  const removed = new Promise<void>((resolve) => {
-    listener.registerEvent(app.workspace.on('more-events:community-plugin-uninstalled', (plugin) => {
-      if (plugin.communityPluginId === DEMO_COMMUNITY_PLUGIN_ID) {
-        new Notice(createPluginNameFragment('Uninstalled: ', plugin.communityPluginName, ''));
-        resolve();
-      }
-    }));
-  });
-  try {
-    // Let the native manifest refresh establish the installation before uninstalling it.
-    await new Promise<void>((resolve) => {
-      const ref = app.plugins.on('changed', () => { app.plugins.offref(ref); resolve(); });
-    });
-    await app.plugins.uninstallPlugin(DEMO_COMMUNITY_PLUGIN_ID);
-    await removed;
-  } finally {
-    listener.unload();
-  }
-}
+const workspaceListenerHolder: ListeningComponentHolder = { component: null };
 
 /** Demonstrates the key-specific configuration relay without retaining a setting change.
  * @param app - The application.
@@ -1855,10 +1852,94 @@ export function demonstrateConfigChange(app: App): void {
   }
 }
 
+/** Reloads the announcer with a readiness listener already registered.
+ * @param app - The application.
+ */
+export async function demonstrateIndexReadiness(app: App): Promise<void> {
+  const listener = new Component();
+  listener.load();
+  const ready = new Promise<void>((resolve) => {
+    listener.registerEvent(app.workspace.on('more-events:index-ready', () => {
+      new Notice('Metadata parsing and link resolution are ready.');
+      resolve();
+    }));
+  });
+  try {
+    await app.plugins.disablePlugin(PLUGIN_ID);
+    if (!await app.plugins.enablePlugin(PLUGIN_ID)) {throw new Error('Could not reload More Events');}
+    await ready;
+  } finally {
+    listener.unload();
+  }
+}
+
+/** Watches leaf, mode and preview transitions.
+ * @param app - The application.
+ */
+export function startListeningToWorkspaceEvents(app: App): void {
+  stopListeningToWorkspaceEvents();
+  const listener = new Component();
+  listener.load();
+  workspaceListenerHolder.component = listener;
+  listener.registerEvent(app.workspace.on('more-events:leaf-closed', (_leaf, file) => {
+    new Notice(`Closed tab: ${file?.path ?? 'no file'}`);
+  }));
+  listener.registerEvent(app.workspace.on('more-events:leaf-visibility-changed', (leaf, isVisible) => {
+    new Notice(`Tab ${leaf.id}: ${isVisible ? 'visible' : 'hidden'}`);
+  }));
+  listener.registerEvent(app.workspace.on('more-events:markdown-mode-changed', (_leaf, mode) => {
+    new Notice(`Markdown mode: ${mode}`);
+  }));
+  listener.registerEvent(app.workspace.on('more-events:markdown-preview-rendered', (_leaf, file) => {
+    new Notice(`Preview rendered: ${file.path}`);
+  }));
+  listener.registerEvent(app.workspace.on('more-events:before-link-open', (_leaf, request) => {
+    new Notice(`Before link: ${request.linktext} from ${request.sourcePath}`);
+  }));
+  new Notice('Listening. Switch tabs, change Reading/editing mode, or close a tab.');
+}
+
+/**
+Stops the workspace demonstration.
+*/
+export function stopListeningToWorkspaceEvents(): void {
+  workspaceListenerHolder.component?.unload();
+  workspaceListenerHolder.component = null;
+}
+
+/** Removes only the throwaway plugin this demo created, listening before the operation.
+ * @param app - The application.
+ */
+export async function uninstallDemoCommunityPlugin(app: App): Promise<void> {
+  await installDemoCommunityPlugin(app);
+  const listener = new Component();
+  listener.load();
+  const removed = new Promise<void>((resolve) => {
+    listener.registerEvent(app.workspace.on('more-events:community-plugin-uninstalled', (plugin) => {
+      if (plugin.communityPluginId !== DEMO_COMMUNITY_PLUGIN_ID) {
+        return;
+      }
+
+      new Notice(createPluginNameFragment('Uninstalled: ', plugin.communityPluginName, ''));
+      resolve();
+    }));
+  });
+  try {
+    // Let the native manifest refresh establish the installation before uninstalling it.
+    await new Promise<void>((resolve) => {
+      const ref = app.plugins.on('changed', () => { app.plugins.offref(ref); resolve(); });
+    });
+    await app.plugins.uninstallPlugin(DEMO_COMMUNITY_PLUGIN_ID);
+    await removed;
+  } finally {
+    listener.unload();
+  }
+}
+
 /**
  * The subscription the Sync listen button creates, kept so the stop button can find it again.
  */
-let syncStatusListeningComponent: Component | null = null;
+const syncStatusListening: ListeningComponentHolder = { component: null };
 
 /**
  * Shows the core **Sync** plugin's current state, then announces every change of it in a notice.
@@ -1866,17 +1947,17 @@ let syncStatusListeningComponent: Component | null = null;
  * @param app - The application.
  */
 export function startListeningToSyncStatus(app: App): void {
-  if (syncStatusListeningComponent) {
+  if (syncStatusListening.component) {
     new Notice('Already listening. Edit a note, or pause Sync in Settings -> Sync.');
     return;
   }
-  const sync = app.internalPlugins.getEnabledPluginById('sync') as unknown as null | { getStatus(): string };
+  const sync = app.internalPlugins.getEnabledPluginById('sync');
   const component = new Component();
   component.load();
   component.registerEvent(app.workspace.on('more-events:sync-status-changed', (status, previousStatus) => {
     new Notice(`Sync: ${previousStatus} -> ${status}`, NOTICE_DURATION_IN_MILLISECONDS);
   }));
-  syncStatusListeningComponent = component;
+  syncStatusListening.component = component;
   new Notice(
     sync
       ? `Listening. Sync is ${sync.getStatus()} now. Edit a note, or pause Sync in Settings -> Sync.`
@@ -1889,18 +1970,18 @@ export function startListeningToSyncStatus(app: App): void {
  * Removes the listener {@link startListeningToSyncStatus} added.
  */
 export function stopListeningToSyncStatus(): void {
-  if (!syncStatusListeningComponent) {
+  if (!syncStatusListening.component) {
     new Notice('Not listening.');
     return;
   }
-  syncStatusListeningComponent.unload();
-  syncStatusListeningComponent = null;
+  syncStatusListening.component.unload();
+  syncStatusListening.component = null;
   new Notice('Stopped listening.');
 }
 /**
  * The subscription the mobile keyboard listen button creates, kept so the stop button can find it again.
  */
-let mobileKeyboardListeningComponent: Component | null = null;
+const mobileKeyboardListening: ListeningComponentHolder = { component: null };
 
 /**
  * Announces every mobile keyboard event in a notice.
@@ -1908,7 +1989,7 @@ let mobileKeyboardListeningComponent: Component | null = null;
  * @param app - The application.
  */
 export function startListeningToMobileKeyboard(app: App): void {
-  if (mobileKeyboardListeningComponent) {
+  if (mobileKeyboardListening.component) {
     new Notice('Already listening. Tap into a note to raise the keyboard.');
     return;
   }
@@ -1926,7 +2007,7 @@ export function startListeningToMobileKeyboard(app: App): void {
   component.registerEvent(app.workspace.on('more-events:mobile-keyboard-hidden', () => {
     new Notice('Keyboard hidden', NOTICE_DURATION_IN_MILLISECONDS);
   }));
-  mobileKeyboardListeningComponent = component;
+  mobileKeyboardListening.component = component;
   new Notice(
     Platform.isMobileApp
       ? 'Listening. Tap into a note to raise the keyboard.'
@@ -1939,11 +2020,11 @@ export function startListeningToMobileKeyboard(app: App): void {
  * Removes the listener {@link startListeningToMobileKeyboard} added.
  */
 export function stopListeningToMobileKeyboard(): void {
-  if (!mobileKeyboardListeningComponent) {
+  if (!mobileKeyboardListening.component) {
     new Notice('Not listening.');
     return;
   }
-  mobileKeyboardListeningComponent.unload();
-  mobileKeyboardListeningComponent = null;
+  mobileKeyboardListening.component.unload();
+  mobileKeyboardListening.component = null;
   new Notice('Stopped listening.');
 }
