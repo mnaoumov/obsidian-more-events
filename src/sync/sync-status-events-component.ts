@@ -36,7 +36,10 @@ interface AppWithInternalPlugins {
  * The core plugin manager, as far as this component needs it.
  */
 interface InternalPlugins {
-  readonly getPluginById: (id: string) => null | SyncPluginWrapper | undefined;
+  /**
+   * `null` for an unknown id (`app.js:137434` in 1.15.0).
+   */
+  readonly getPluginById: (id: string) => null | SyncPluginWrapper;
   readonly on: (name: 'change', callback: (plugin: unknown) => unknown) => EventRef;
 }
 

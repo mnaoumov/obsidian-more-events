@@ -119,13 +119,13 @@ async function rightClickSnippetRow(): Promise<MenuRecord> {
         (untypedTab as SettingTabWithUpdate).update();
 
         const pageRowEl = await waitForElement(
-          () => [...app.setting.modalEl.querySelectorAll<HTMLElement>(':scope .setting-item.mod-navigable')].find((el) => el.textContent.includes('CSS snippets')),
+          () => [...app.setting.modalEl.querySelectorAll<HTMLElement>(':scope .setting-item.mod-navigable')].find((el) => el.textContent.includes('CSS snippets')) ?? null,
           'the CSS snippets row'
         );
         pageRowEl.click();
 
         const nameEl = await waitForElement(
-          () => [...app.setting.modalEl.querySelectorAll<HTMLElement>(':scope .setting-item .setting-item-name')].find((el) => el.textContent === secondSnippetName),
+          () => [...app.setting.modalEl.querySelectorAll<HTMLElement>(':scope .setting-item .setting-item-name')].find((el) => el.textContent === secondSnippetName) ?? null,
           'the snippet\'s row to render'
         );
         // The page slides in, so the row is clicked only once it has stopped moving.
@@ -174,7 +174,7 @@ async function rightClickSnippetRow(): Promise<MenuRecord> {
         await customCss.readSnippets();
       }
 
-      async function waitForElement(find: () => HTMLElement | undefined, message: string): Promise<HTMLElement> {
+      async function waitForElement(find: () => HTMLElement | null, message: string): Promise<HTMLElement> {
         await waitUntil({
           message,
           predicate: () => !!find(),

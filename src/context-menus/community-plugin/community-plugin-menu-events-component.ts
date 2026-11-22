@@ -103,7 +103,7 @@ export class CommunityPluginMenuEventsComponent extends ComponentEx implements D
    * @returns `true` when the right-click landed on an installed community plugin's row in its settings tab.
    */
   public announceDeferredMenu(menu: Menu, _mouseEvent: MouseEvent, eventPath: readonly EventTarget[]): boolean {
-    return this.announceRowMenu(menu, (tabEl, rowEls) => eventPath.includes(tabEl) ? rowEls.find((el) => eventPath.includes(el)) : undefined);
+    return this.announceRowMenu(menu, (tabEl, rowEls) => eventPath.includes(tabEl) ? rowEls.find((el) => eventPath.includes(el)) ?? null : null);
   }
 
   /**
@@ -114,10 +114,10 @@ export class CommunityPluginMenuEventsComponent extends ComponentEx implements D
    * @returns `true` when the menu was anchored to a button in an installed community plugin's row in its settings tab.
    */
   public announcePositionedMenu(menu: Menu, parentEl: HTMLElement): boolean {
-    return this.announceRowMenu(menu, (_tabEl, rowEls) => rowEls.find((el) => el.contains(parentEl)));
+    return this.announceRowMenu(menu, (_tabEl, rowEls) => rowEls.find((el) => el.contains(parentEl)) ?? null);
   }
 
-  private announceRowMenu(menu: Menu, findRowEl: (tabEl: HTMLElement, rowEls: HTMLElement[]) => HTMLElement | undefined): boolean {
+  private announceRowMenu(menu: Menu, findRowEl: (tabEl: HTMLElement, rowEls: HTMLElement[]) => HTMLElement | null): boolean {
     const app = castTo<AppWithSetting>(this.app);
     const tab = app.setting?.settingTabs.find((settingTab) => settingTab.id === COMMUNITY_PLUGINS_SETTING_TAB_ID);
     if (!tab) {

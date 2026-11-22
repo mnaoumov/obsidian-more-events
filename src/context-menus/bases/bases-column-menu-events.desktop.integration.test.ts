@@ -135,8 +135,8 @@ async function rightClickColumnHeader(): Promise<MenuRecord> {
           throw new Error(`Expected a Bases view, got ${leaf.view.getViewType()}`);
         }
 
-        function findStatusHeaderEl(): HTMLElement | undefined {
-          return [...leaf.view.containerEl.querySelectorAll<HTMLElement>(':scope .bases-thead .bases-td')].find((headerEl) => headerEl.querySelector(':scope .bases-table-header-name')?.textContent === 'status');
+        function findStatusHeaderEl(): HTMLElement | null {
+          return [...leaf.view.containerEl.querySelectorAll<HTMLElement>(':scope .bases-thead .bases-td')].find((headerEl) => headerEl.querySelector(':scope .bases-table-header-name')?.textContent === 'status') ?? null;
         }
         await waitUntil({
           message: 'the status column header to render',

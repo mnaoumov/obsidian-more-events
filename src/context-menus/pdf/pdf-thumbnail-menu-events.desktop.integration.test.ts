@@ -171,10 +171,10 @@ async function rightClickThumbnail(): Promise<MenuRecord> {
         readonly open: () => void;
       }
 
-      function getPdfSidebar(): PdfSidebar | undefined {
+      function getPdfSidebar(): null | PdfSidebar {
         // A cast through `unknown`, because the PDF view is described by no typings at all.
         const untypedView: unknown = leaf.view;
-        return (untypedView as PdfView).viewer?.child?.pdfViewer?.pdfSidebar;
+        return (untypedView as PdfView).viewer?.child?.pdfViewer?.pdfSidebar ?? null;
       }
 
       function findThumbnailEl(): HTMLElement | null {

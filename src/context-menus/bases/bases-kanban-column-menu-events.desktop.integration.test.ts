@@ -151,11 +151,11 @@ async function rightClickColumn(target: Target): Promise<MenuRecord> {
           throw new Error(`Expected a Bases view, got ${leaf.view.getViewType()}`);
         }
 
-        function findBetaColumnEl(): HTMLElement | undefined {
+        function findBetaColumnEl(): HTMLElement | null {
           return [...leaf.view.containerEl.querySelectorAll<HTMLElement>(':scope .bases-kanban-column')].find((columnEl) =>
             columnEl.querySelector(':scope > .bases-kanban-column-header .bases-group-value')?.textContent === 'beta'
             && !!columnEl.querySelector(':scope .bases-kanban-card')
-          );
+          ) ?? null;
         }
         await waitUntil({
           message: 'the beta column and its card to render',
