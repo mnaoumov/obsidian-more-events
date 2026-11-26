@@ -9,7 +9,8 @@ import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 
 import type {
   CanvasContentChange,
-  CanvasItemChanges
+  CanvasItemChanges,
+  CanvasViewport
 } from '../../api.d.ts';
 
 import {
@@ -17,7 +18,8 @@ import {
   CANVAS_NODE_EDITING_CHANGED_EVENT_NAME,
   CANVAS_READ_ONLY_CHANGED_EVENT_NAME,
   CANVAS_SELECTION_CHANGED_EVENT_NAME,
-  CANVAS_TOOLBAR_RENDERED_EVENT_NAME
+  CANVAS_TOOLBAR_RENDERED_EVENT_NAME,
+  CANVAS_VIEWPORT_CHANGED_EVENT_NAME
 } from '../api/more-events-api.ts';
 import { getSelection } from '../context-menus/canvas/canvas-selection.ts';
 
@@ -64,16 +66,29 @@ interface CanvasSeam {
   readonly applyHistory: (data: CanvasDataSeam) => void;
   readonly canvasEl: HTMLElement;
   readonly data: CanvasDataSeam;
+  readonly isDragging?: boolean;
+  readonly isHoldingSpace?: boolean;
+  readonly markViewportChanged: () => void;
   readonly menu: CanvasToolbarSeam;
   readonly nodes: Map<string, CanvasNodeSeam>;
+  readonly onResize: () => void;
   readonly overrideHistory: () => void;
   readonly readonly?: boolean;
   readonly requestSave: (shouldPushHistory?: boolean) => void;
   readonly selection: Set<unknown>;
   readonly setData: (data: CanvasDataSeam) => void;
   readonly setReadonly: (isReadOnly: boolean) => void;
+  readonly setViewport: (x: number, y: number, zoom: number) => void;
+  readonly tx: number;
+  readonly ty: number;
+  readonly tZoom: number;
   readonly updateSelection: (update: () => void) => void;
   readonly view: CanvasViewSeam;
+  readonly viewportChanged?: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
+  readonly zoomToFitQueued?: boolean;
 }
 
 /**
@@ -108,6 +123,12 @@ interface ContentWrite {
 }
 
 /**
+ * How long, in milliseconds, a canvas's viewport must stay where it is before a pan or zoom counts as over. Obsidian
+ * holds its own zoom animation for the same 200 ms after each wheel step (pauseAnimation, pp.js:153673 in 1.15.1).
+ */
+const VIEWPORT_REST_IN_MS = 200;
+
+/**
  * Every node and every connection of a canvas's data, by id, as JSON.
  */
 interface ItemSnapshot {
@@ -116,8 +137,35 @@ interface ItemSnapshot {
 }
 
 /**
- * Announces what happens to a canvas: its selection, its content, its read-only state, a card's editing state, and
- * the selection toolbar being rebuilt.
+ * What the patch knows about one canvas's viewport.
+ */
+class ViewportWatch {
+  /**
+   * The viewport last announced, or the one the canvas came to rest at after opening;
+ull until either.
+   */
+  public baseline: CanvasViewport | null = null;
+
+  /**
+   * Whether an animation-frame poll is waiting for the viewport to come to rest.
+   */
+  public isPolling = false;
+
+  /**
+   * Whether the viewport is being RESTORED (opened, reset or zoomed to fit for a file just read) rather than moved, so
+   * the rest it reaches is the new baseline and is not announced.
+   */
+  public isRestoring = false;
+
+  /**
+   * When the viewport was last marked changed, by Date.now(), the clock Obsidian's own pauseAnimation uses.
+   */
+  public lastMoveTime = 0;
+}
+
+/**
+ * Announces what happens to a canvas: its selection, its content, its read-only state, a card's editing state, the
+ * selection toolbar being rebuilt, and its viewport being panned or zoomed.
  *
  * **Obsidian raises none of these, and the classes involved are not exported**, so every canvas plugin that wants one
  * patches the same `Canvas` prototype today. This is that patch, once, for everybody, the way the `Menu` patch is for
@@ -141,6 +189,15 @@ interface ItemSnapshot {
  * - **Toolbar rendered.** The toolbar's `render(force)` (`:152617`) is the only writer of its buttons: when `force` is
  *   truthy and something is selected and not being dragged, it empties `menuEl` and rebuilds them. A button added
  *   from the event therefore lasts until the next rebuild, which announces again.
+ * - **Viewport** (measured in catalyst 1.15.1). Every pan and zoom (`panBy`, `panTo`, `zoomBy`, `zoomToBbox`, and through
+ *   it **Zoom to fit** and **Zoom to selection**, the wheel handler's direct target writes, the pinch) ends in
+ *   `markViewportChanged()` (`app.js:152822`), which requests the canvas frame. That frame animates `x`/`y`/`zoom`
+ *   towards their targets and clears `viewportChanged` once they are reached (`:152906`). So the patch polls on the
+ *   frames after the canvas's own until `viewportChanged` is clear, no drag (`isDragging`) or space-bar pan
+ *   (`isHoldingSpace`) is held, and {@link VIEWPORT_REST_IN_MS} have passed since the last move, and then compares the
+ *   viewport with the last one. `setViewport` (`:152404`), called only by `clear()` and the view state restore, and
+ *   the queued zoom to fit `onResize` runs for a file just read (`:152716`), RESTORE the viewport: their rest is the
+ *   new baseline, not an announcement.
  *
  * The classes are reached from the first canvas leaf that has a canvas, so nothing is patched until one is open.
  */
@@ -151,6 +208,7 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
   private isCanvasPatched = false;
   private isNodePatched = false;
   private readonly selectionsBefore = new WeakMap<CanvasSeam, readonly unknown[]>();
+  private viewportWatches = new WeakMap<CanvasSeam, ViewportWatch>();
 
   /**
    * Creates the component.
@@ -172,6 +230,7 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       this.isActive = false;
       this.isCanvasPatched = false;
       this.isNodePatched = false;
+      this.viewportWatches = new WeakMap<CanvasSeam, ViewportWatch>();
     });
 
     this.app.workspace.onLayoutReady(() => {
@@ -204,6 +263,15 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       return;
     }
     this.app.workspace.trigger(CANVAS_SELECTION_CHANGED_EVENT_NAME, canvas.view.leaf, getSelection(castTo<CanvasViewCanvas>(canvas)));
+  }
+
+  private getViewportWatch(canvas: CanvasSeam): ViewportWatch {
+    let watch = this.viewportWatches.get(canvas);
+    if (!watch) {
+      watch = new ViewportWatch();
+      this.viewportWatches.set(canvas, watch);
+    }
+    return watch;
   }
 
   private patchCanvas(canvas: CanvasSeam): void {
@@ -278,9 +346,60 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       }
     });
 
+    this.registerMethodPatch({
+      $object: canvasPrototype,
+      methodName: 'markViewportChanged',
+      patchHandler: ({ fallback, originalThis }) => {
+        fallback();
+        this.getViewportWatch(originalThis).lastMoveTime = Date.now();
+        this.pollViewport(originalThis);
+      }
+    });
+
+    this.registerMethodPatch({
+      $object: canvasPrototype,
+      methodName: 'setViewport',
+      patchHandler: ({ fallback, originalThis }) => {
+        fallback();
+        this.getViewportWatch(originalThis).isRestoring = true;
+        this.pollViewport(originalThis);
+      }
+    });
+
+    this.registerMethodPatch({
+      $object: canvasPrototype,
+      methodName: 'onResize',
+      patchHandler: ({ fallback, originalThis }) => {
+        const wasZoomToFitQueued = isZoomToFitQueued(originalThis);
+        fallback();
+        // Read again through a call: `onResize` clears the flag when it runs the queued zoom to fit.
+        if (!wasZoomToFitQueued || isZoomToFitQueued(originalThis)) {
+          return;
+        }
+
+        this.getViewportWatch(originalThis).isRestoring = true;
+        this.pollViewport(originalThis);
+      }
+    });
+
     const [firstNode] = canvas.nodes.values();
     if (firstNode) {
       this.patchNode(firstNode);
+    }
+
+    // The canvases already open have opened: where each one is looking now is where its first gesture starts from.
+    for (const leaf of this.app.workspace.getLeavesOfType('canvas')) {
+      const openCanvas = castTo<Partial<CanvasViewSeam>>(leaf.view).canvas;
+      if (!openCanvas) {
+        continue;
+      }
+      const watch = this.getViewportWatch(openCanvas);
+      if (openCanvas.viewportChanged) {
+        watch.isRestoring = true;
+        this.pollViewport(openCanvas);
+      } else {
+        watch.baseline = readViewport(openCanvas);
+      }
     }
   }
 
@@ -325,6 +444,57 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
         return;
       }
     }
+  }
+
+  private pollViewport(canvas: CanvasSeam): void {
+    const watch = this.getViewportWatch(canvas);
+    if (watch.isPolling) {
+      return;
+    }
+    watch.isPolling = true;
+
+    const poll = (): void => {
+      if (!this.isActive || this.viewportWatches.get(canvas) !== watch) {
+        watch.isPolling = false;
+        return;
+      }
+      if (!canvas.canvasEl.isConnected) {
+        // A canvas out of the DOM draws no frame, and a closed one never will again, so stop; a restore in progress
+        // still lands where it was aimed.
+        watch.isPolling = false;
+        if (watch.isRestoring) {
+          watch.isRestoring = false;
+          watch.baseline = { x: canvas.tx, y: canvas.ty, zoom: canvas.tZoom };
+        }
+        return;
+      }
+      const isMoving = !!canvas.viewportChanged || !!canvas.isDragging || !!canvas.isHoldingSpace
+        || Date.now() - watch.lastMoveTime < VIEWPORT_REST_IN_MS;
+      if (isMoving) {
+        canvas.canvasEl.win.requestAnimationFrame(poll);
+        return;
+      }
+      watch.isPolling = false;
+      this.settleViewport(canvas, watch);
+    };
+
+    // Requested after the canvas's own frame, which moves the viewport, so it runs after it in the same frame.
+    canvas.canvasEl.win.requestAnimationFrame(poll);
+  }
+
+  private settleViewport(canvas: CanvasSeam, watch: ViewportWatch): void {
+    const viewport = readViewport(canvas);
+    const { baseline } = watch;
+    if (watch.isRestoring || !baseline) {
+      watch.isRestoring = false;
+      watch.baseline = viewport;
+      return;
+    }
+    if (baseline.x === viewport.x && baseline.y === viewport.y && baseline.zoom === viewport.zoom) {
+      return;
+    }
+    watch.baseline = viewport;
+    this.app.workspace.trigger(CANVAS_VIEWPORT_CHANGED_EVENT_NAME, canvas.view.leaf, { ...viewport });
   }
 
   private writeContent(canvas: CanvasSeam, methodName: ContentWriterName, fallback: () => void): void {
@@ -378,6 +548,14 @@ function diffItems(before: Map<string, string>, after: Map<string, string>): Can
 
 function isEmptyChange(changes: CanvasItemChanges): boolean {
   return changes.added.length === 0 && changes.changed.length === 0 && changes.removed.length === 0;
+}
+
+function isZoomToFitQueued(canvas: CanvasSeam): boolean {
+  return !!canvas.zoomToFitQueued;
+}
+
+function readViewport(canvas: CanvasSeam): CanvasViewport {
+  return { x: canvas.x, y: canvas.y, zoom: canvas.zoom };
 }
 
 function snapshotItems(items: readonly CanvasItemSeam[] | undefined): Map<string, string> {

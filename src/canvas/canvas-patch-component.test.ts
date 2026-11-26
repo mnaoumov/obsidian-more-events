@@ -19,7 +19,8 @@ import {
   CANVAS_NODE_EDITING_CHANGED_EVENT_NAME,
   CANVAS_READ_ONLY_CHANGED_EVENT_NAME,
   CANVAS_SELECTION_CHANGED_EVENT_NAME,
-  CANVAS_TOOLBAR_RENDERED_EVENT_NAME
+  CANVAS_TOOLBAR_RENDERED_EVENT_NAME,
+  CANVAS_VIEWPORT_CHANGED_EVENT_NAME
 } from '../api/more-events-api.ts';
 import { CanvasPatchComponent } from './canvas-patch-component.ts';
 
@@ -41,6 +42,7 @@ interface FakeItemData {
 class FakeCanvas {
   public readonly animationFrames: (() => void)[] = [];
   public readonly canvasEl = {
+    isConnected: true,
     win: {
       requestAnimationFrame: (callback: () => void): number => {
         this.animationFrames.push(callback);
@@ -51,11 +53,21 @@ class FakeCanvas {
 
   public data: FakeData = {};
   public readonly edges = new Map<string>();
+  public isDragging = false;
+  public isHoldingSpace = false;
   public readonly menu: FakeToolbar;
   public readonly nodes = new Map<string, FakeNode>();
   public readonly = false;
   public readonly selection = new Set<unknown>();
+  public tx = 0;
+  public ty = 0;
+  public tZoom = 0;
   public readonly view: FakeCanvasView;
+  public viewportChanged = false;
+  public x = 0;
+  public y = 0;
+  public zoom = 0;
+  public zoomToFitQueued = false;
 
   public constructor(leaf: WorkspaceLeaf) {
     this.view = { canvas: this, leaf };
@@ -74,8 +86,40 @@ class FakeCanvas {
     this.data = {};
   }
 
+  /**
+   * What the canvas's own frame does once the viewport has reached its targets.
+   */
+  public finishViewportAnimation(): void {
+    this.x = this.tx;
+    this.y = this.ty;
+    this.zoom = this.tZoom;
+    this.viewportChanged = false;
+  }
+
+  public markViewportChanged(): void {
+    this.viewportChanged = true;
+  }
+
+  public onResize(): void {
+    if (!this.zoomToFitQueued) {
+      return;
+    }
+
+    this.zoomToFitQueued = false;
+    this.tZoom = -1;
+    this.markViewportChanged();
+  }
+
   public overrideHistory(): void {
     this.data = this.getData();
+  }
+
+  public panBy(dx: number, dy: number): void {
+    this.x += dx;
+    this.y += dy;
+    this.tx = this.x;
+    this.ty = this.y;
+    this.markViewportChanged();
   }
 
   public requestSave(): void {
@@ -96,8 +140,26 @@ class FakeCanvas {
     this.readonly = isReadOnly;
   }
 
+  public setViewport(x: number, y: number, zoom: number): void {
+    if (x === this.x && y === this.y && zoom === this.zoom) {
+      return;
+    }
+    this.x = x;
+    this.tx = x;
+    this.y = y;
+    this.ty = y;
+    this.zoom = zoom;
+    this.tZoom = zoom;
+    this.markViewportChanged();
+  }
+
   public updateSelection(update: () => void): void {
     update();
+  }
+
+  public zoomBy(delta: number): void {
+    this.tZoom += delta;
+    this.markViewportChanged();
   }
 
   private getData(): FakeData {
@@ -479,6 +541,201 @@ describe('CanvasPatchComponent', () => {
       canvas.menu.render(true);
 
       expect(triggered).toEqual([]);
+    });
+  });
+
+  describe('viewport', () => {
+    let now: number;
+
+    beforeEach(() => {
+      now = 1000;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+
+    function rest(): void {
+      now += 250;
+      canvas.finishViewportAnimation();
+      canvas.runAnimationFrames();
+    }
+
+    function viewportEvents(): unknown[][] {
+      return triggered.filter(([name]) => name === CANVAS_VIEWPORT_CHANGED_EVENT_NAME);
+    }
+
+    it('should announce a pan once the viewport has come to rest', () => {
+      component.load();
+
+      canvas.panBy(10, 20);
+      canvas.runAnimationFrames();
+      expect(viewportEvents()).toEqual([]);
+
+      rest();
+
+      expect(triggered).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 10, y: 20, zoom: 0 }]]);
+    });
+
+    it('should announce one gesture made of many moves once', () => {
+      component.load();
+
+      for (let step = 0; step < 5; step++) {
+        canvas.panBy(1, 0);
+        now += 16;
+        canvas.finishViewportAnimation();
+        canvas.runAnimationFrames();
+      }
+      rest();
+
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 5, y: 0, zoom: 0 }]]);
+    });
+
+    it('should wait while the zoom animates, and announce where it lands', () => {
+      component.load();
+
+      canvas.zoomBy(1);
+      now += 1000;
+      canvas.runAnimationFrames();
+      expect(viewportEvents()).toEqual([]);
+
+      rest();
+
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 0, y: 0, zoom: 1 }]]);
+    });
+
+    it('should wait while a drag or a space-bar pan is held', () => {
+      component.load();
+      canvas.isDragging = true;
+
+      canvas.panBy(5, 0);
+      rest();
+      expect(viewportEvents()).toEqual([]);
+
+      canvas.isDragging = false;
+      canvas.isHoldingSpace = true;
+      rest();
+      expect(viewportEvents()).toEqual([]);
+
+      canvas.isHoldingSpace = false;
+      rest();
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 5, y: 0, zoom: 0 }]]);
+    });
+
+    it('should not announce a gesture that ends where it started', () => {
+      component.load();
+
+      canvas.panBy(5, 0);
+      canvas.runAnimationFrames();
+      canvas.panBy(-5, 0);
+      rest();
+
+      expect(viewportEvents()).toEqual([]);
+    });
+
+    it('should not announce a restored viewport, and announce the next pan from it', () => {
+      component.load();
+
+      canvas.setViewport(100, 200, -1);
+      rest();
+      expect(viewportEvents()).toEqual([]);
+
+      canvas.panBy(1, 1);
+      rest();
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 101, y: 201, zoom: -1 }]]);
+    });
+
+    it('should not announce the zoom to fit queued for a file just read', () => {
+      component.load();
+      canvas.zoomToFitQueued = true;
+
+      canvas.onResize();
+      rest();
+      canvas.onResize();
+      rest();
+
+      expect(viewportEvents()).toEqual([]);
+    });
+
+    it('should take a canvas still animating when patched as opening', () => {
+      canvas.viewportChanged = true;
+      canvas.tZoom = 2;
+      component.load();
+
+      rest();
+      expect(viewportEvents()).toEqual([]);
+
+      canvas.panBy(3, 0);
+      rest();
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 3, y: 0, zoom: 2 }]]);
+    });
+
+    it('should take a canvas whose first gesture comes before any baseline as opening', () => {
+      leaves = [];
+      component.load();
+      leaves = [leaf];
+      app.workspace.trigger('layout-change');
+      // Patched now, with a baseline; a second canvas of the same class opened later has none until it rests.
+      const otherLeaf = castTo<WorkspaceLeaf>({});
+      const otherCanvas = useCanvas(new FakeCanvas(otherLeaf));
+
+      otherCanvas.panBy(4, 0);
+      now += 250;
+      otherCanvas.finishViewportAnimation();
+      otherCanvas.runAnimationFrames();
+
+      expect(viewportEvents()).toEqual([]);
+    });
+
+    it('should stop polling a canvas taken out of the DOM, landing a restore where it was aimed', () => {
+      component.load();
+
+      canvas.setViewport(50, 0, 0);
+      canvas.panBy(1, 0);
+      canvas.canvasEl.isConnected = false;
+      canvas.runAnimationFrames();
+      expect(canvas.animationFrames).toEqual([]);
+
+      canvas.canvasEl.isConnected = true;
+      canvas.panBy(1, 0);
+      rest();
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 52, y: 0, zoom: 0 }]]);
+    });
+
+    it('should stop polling a canvas taken out of the DOM mid-gesture, keeping its baseline', () => {
+      component.load();
+
+      canvas.panBy(1, 0);
+      canvas.canvasEl.isConnected = false;
+      canvas.runAnimationFrames();
+      canvas.canvasEl.isConnected = true;
+      canvas.panBy(1, 0);
+      rest();
+
+      expect(viewportEvents()).toEqual([[CANVAS_VIEWPORT_CHANGED_EVENT_NAME, leaf, { x: 2, y: 0, zoom: 0 }]]);
+    });
+
+    it('should hand each listener a copy the next announcement does not depend on', () => {
+      component.load();
+      app.workspace.on(CANVAS_VIEWPORT_CHANGED_EVENT_NAME, (_leaf, viewport) => {
+        Object.assign(viewport, { x: 999 });
+      });
+
+      canvas.panBy(1, 0);
+      rest();
+      // A move that comes back to rest where the last announcement left it.
+      canvas.panBy(0, 0);
+      rest();
+
+      expect(viewportEvents()).toHaveLength(1);
+    });
+
+    it('should announce nothing once unloaded', () => {
+      component.load();
+
+      canvas.panBy(1, 0);
+      component.unload();
+      rest();
+
+      expect(viewportEvents()).toEqual([]);
+      expect(canvas.animationFrames).toEqual([]);
     });
   });
 });
