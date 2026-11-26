@@ -85,7 +85,7 @@ export class WebViewerHistoryMenuEventsComponent extends ComponentEx implements 
     for (const leaf of this.app.workspace.getLeavesOfType(WEB_VIEWER_HISTORY_VIEW_TYPE)) {
       // `Partial`, because a deferred leaf reports the view type before its real view, and its entries, exist.
       const { itemDoms } = castTo<Partial<WebViewerHistoryView>>(leaf.view);
-      const historyItem = [...itemDoms?.values() ?? []].find((itemDom) => itemDom.selfEl === currentTarget)?.item;
+      const historyItem = [...(itemDoms?.values() ?? [])].find((itemDom) => itemDom.selfEl === currentTarget)?.item;
       if (!historyItem) {
         continue;
       }

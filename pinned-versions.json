@@ -22,6 +22,13 @@
       "check": "node -e \"process.stdout.write(require('obsidian/package.json').peerDependencies['@codemirror/view'])\"",
       "expect": "6.43.13"
     },
+    "@microsoft/eslint-plugin-sdl": {
+      "section": "overrides",
+      "why": "Clears minimatch GHSA-g3hv-75wg-m249 (denial of service via brace-pattern amplification, >=7.0.0 <11.0.1). obsidian-dev-toolkit brings eslint-plugin-obsidianmd, which nests @microsoft/eslint-plugin-sdl 1.1.0 (its latest), and that release pins eslint-plugin-n at the exact 17.10.3, which depends on minimatch 9. The scoped override moves only that copy to eslint-plugin-n 17.24.0, the same major, which depends on no minimatch at all. Mirrors the same override in obsidian-alias-quick-switcher (the P21 minimatch-11 recipe). NEVER take the `npm audit fix --force` remedy: it downgrades the toolkit packages.",
+      "check": "node -e \"const fs=require('node:fs');const path=['node_modules/eslint-plugin-obsidianmd/node_modules/@microsoft/eslint-plugin-sdl/package.json','node_modules/@microsoft/eslint-plugin-sdl/package.json'].find((candidate)=>fs.existsSync(candidate));process.stdout.write(JSON.parse(fs.readFileSync(path,'utf8')).dependencies['eslint-plugin-n'])\"",
+      "expect": "17.10.3",
+      "manualCheck": "The check reads the exact eslint-plugin-n pin of the sdl copy eslint-plugin-obsidianmd brings, nested under it or hoisted to the root. When it admits 17.22.0 or later, remove the override, run npm install and npm audit, and drop both if the audit stays clean."
+    },
     "@puppeteer/browsers": {
       "section": "overrides",
       "why": "Clears GHSA-jmr9-qjv8-65gv (extract-zip unvalidated symlink path traversal, 8 high advisories) and nothing else. extract-zip is vulnerable at every published version, so there is no patched version to override it to, and the direct dependency cannot be bumped either: obsidian-integration-testing is already latest and pins webdriverio, and even the newest webdriverio still reaches extract-zip through @wdio/utils -> @puppeteer/browsers ^2.x. @puppeteer/browsers@3 replaced extract-zip with modern-tar, so forcing 3.x on @wdio/utils - the only consumer left on 2.x - removes the subtree entirely. It also dedupes: puppeteer-core already brings 3.2.0 into this tree, so the override collapses two copies into one rather than adding anything. The major bump is safe because @wdio/utils imports only install, canDownload, resolveBuildId, detectBrowserPlatform, Browser, ChromeReleaseChannel, computeExecutablePath and the InstallOptions type, all still exported by 3.x with compatible signatures, and both packages are ESM-only. NEVER take the `npm audit fix --force` remedy here: it downgrades obsidian-integration-testing from 10.x to 1.1.2.",
@@ -49,13 +56,6 @@
       "check": "node -e \"process.stdout.write(require('./node_modules/micromark-extension-math/package.json').dependencies.katex)\"",
       "expect": "^0.16.0",
       "manualCheck": "Remove when micromark-extension-math accepts a patched KaTeX release. Verify inline and display math rendering through micromark and run lint:md before lifting or updating the override."
-    },
-    "moment": {
-      "section": "overrides",
-      "why": "Clears GHSA-4p3w-j4w9-5jqw (path traversal through non-string locale names), fixed in 2.31.0. Latest eslint-plugin-obsidianmd 0.4.2 pins obsidian 1.12.3, which pins moment 2.29.4; obsidian-test-mocks 7.2.3 accepts moment ^2.29.4 and reused the vulnerable copy. Root obsidian 1.14.4 already uses 2.31.0. The override remains within Moment 2.x and unifies all copies on the patched release.",
-      "check": "node -e \"process.stdout.write(JSON.stringify([require('./node_modules/eslint-plugin-obsidianmd/node_modules/obsidian/package.json').dependencies.moment,require('./node_modules/obsidian-test-mocks/package.json').peerDependencies.moment]))\"",
-      "expect": "[\"2.29.4\",\"^2.29.4\"]",
-      "manualCheck": "Remove once eslint-plugin-obsidianmd resolves Moment >=2.31.0 without the override; obsidian-test-mocks already accepts the patched release through its peer range. Recheck both paths after changing either dependency."
     },
     "typescript": {
       "section": "overrides",
