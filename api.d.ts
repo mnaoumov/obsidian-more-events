@@ -2034,3 +2034,30 @@ declare module 'obsidian' {
     on(name: MobileKeyboardHiddenEventName, callback: (state: MobileKeyboardState) => unknown, context?: unknown): EventRef;
   }
 }
+
+/** A canvas was panned or zoomed, and its viewport has come to rest. @since 1.16.0 */
+export type CanvasViewportChangedEventName = 'more-events:canvas-viewport-changed';
+
+/** Where a canvas is looking, as plain data: the same three numbers the canvas stores in its leaf's view state. */
+export interface CanvasViewport {
+  /** The canvas point at the middle of the view, across, in canvas coordinates. */
+  readonly x: number;
+  /** The canvas point at the middle of the view, down, in canvas coordinates. */
+  readonly y: number;
+  /** The zoom level, as a power of two: 0 is 100 %, 1 is 200 % and -1 is 50 %. */
+  readonly zoom: number;
+}
+
+declare module 'obsidian' {
+  interface Workspace {
+    /**
+     * A canvas was panned or zoomed, and its viewport has come to rest where the callback says. One gesture is one
+     * event: a drag, a wheel or trackpad scroll, a pinch, a space-bar pan, **Zoom to fit** and **Zoom to selection**
+     * are each announced once, when the animation has ended and 200 ms have passed with no further move. The viewport
+     * a canvas OPENS at, restored from its view state or zoomed to fit its cards, is not announced, and neither is a
+     * gesture that ends where it started.
+     * @since 1.16.0
+     */
+    on(name: CanvasViewportChangedEventName, callback: (leaf: WorkspaceLeaf, viewport: CanvasViewport) => unknown, context?: unknown): EventRef;
+  }
+}

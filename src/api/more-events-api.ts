@@ -34,6 +34,7 @@ import type {
   CanvasSelectionMenuEventName,
   CanvasToolbarRenderedEventName,
   CanvasViewMenuEventName,
+  CanvasViewportChangedEventName,
   CommandExecutedEventName,
   CommunityPluginDisabledEventName,
   CommunityPluginEnabledEventName,
@@ -122,6 +123,8 @@ export type {
   CanvasSelectionMenuEventName,
   CanvasToolbarRenderedEventName,
   CanvasViewMenuEventName,
+  CanvasViewport,
+  CanvasViewportChangedEventName,
   CommandExecutedEventName,
   CommunityPluginDisabledEventName,
   CommunityPluginEnabledEventName,
@@ -436,9 +439,9 @@ export const PLUGIN_API_CONTRACT: ApiContract = MORE_EVENTS_API_CONTRACT;
  * menu, the **Sync history** view's multi-selection menu and the **Publish changes** dialog's file row menu. `1.13.0`
  * added `more-events:sync-status-changed`, and `1.14.0` added the mobile navigation bar's tab button menu and the
  * relays of Obsidian's own share-sheet menus, `receive-text-menu` and `receive-files-menu`, and `1.15.0` added the four
- * mobile keyboard events.
+ * mobile keyboard events, and `1.16.0` added `more-events:canvas-viewport-changed`.
  */
-export const PLUGIN_API_VERSION = '1.15.0';
+export const PLUGIN_API_VERSION = '1.16.0';
 
 /**
  * The File Explorer vault-root context-menu event.
@@ -494,6 +497,11 @@ export const CANVAS_SELECTION_CHANGED_EVENT_NAME: CanvasSelectionChangedEventNam
  * Triggered on `app.workspace` after the toolbar above a canvas selection has been built.
  */
 export const CANVAS_TOOLBAR_RENDERED_EVENT_NAME: CanvasToolbarRenderedEventName = 'more-events:canvas-toolbar-rendered';
+
+/**
+ * Triggered on `app.workspace` after a canvas was panned or zoomed and its viewport has come to rest.
+ */
+export const CANVAS_VIEWPORT_CHANGED_EVENT_NAME: CanvasViewportChangedEventName = 'more-events:canvas-viewport-changed';
 
 /**
 Before a changed text-view snapshot is written.

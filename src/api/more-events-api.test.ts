@@ -141,6 +141,6 @@ describe('the published contract', () => {
   });
 
   it('should publish a contract version independent of the plugin version', () => {
-    expect(PLUGIN_API_VERSION).toBe('1.15.0');
+    expect(PLUGIN_API_VERSION).toBe('1.16.0');
   });
 });
