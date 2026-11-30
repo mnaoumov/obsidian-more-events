@@ -2,15 +2,15 @@
 
 Obsidian's canvas tells a plugin nothing about what happens on it: not when the selection changes, not when a card is added or moved, not when the canvas is made read-only, a card opens its editor or the canvas is panned or zoomed, and it offers no place to add a button to the toolbar above a selection. Every canvas plugin that needs one of these patches the canvas's internals for itself. This plugin patches them once, for everybody.
 
-| Event                                     | Fires once                                                           | Payload                          |
-| ----------------------------------------- | -------------------------------------------------------------------- | -------------------------------- |
-| `more-events:canvas-content-changed`      | a node or a connection was added, changed, moved, resized or removed | `leaf`, `change`                 |
-| `more-events:canvas-node-editing-changed` | a card started or stopped being edited                               | `leaf`, `nodeId`, `isEditing`    |
+| Event                                     | Fires once                                                           | Payload                                   |
+| ----------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| `more-events:canvas-content-changed`      | a node or a connection was added, changed, moved, resized or removed | `leaf`, `change`                          |
+| `more-events:canvas-node-editing-changed` | a card started or stopped being edited                               | `leaf`, `nodeId`, `isEditing`             |
 | `more-events:canvas-node-rendered`        | a card's element was built, or brought up to date                    | `leaf`, `node`, `nodeEl`, `isFirstRender` |
-| `more-events:canvas-read-only-changed`    | the canvas was made read-only, or editable again                     | `leaf`, `isReadOnly`             |
-| `more-events:canvas-selection-changed`    | what is selected changed                                             | `leaf`, `selection`              |
-| `more-events:canvas-toolbar-rendered`     | the toolbar above a selection was built                              | `leaf`, `toolbarEl`, `selection` |
-| `more-events:canvas-viewport-changed`     | the canvas was panned or zoomed, and came to rest                    | `leaf`, `viewport`               |
+| `more-events:canvas-read-only-changed`    | the canvas was made read-only, or editable again                     | `leaf`, `isReadOnly`                      |
+| `more-events:canvas-selection-changed`    | what is selected changed                                             | `leaf`, `selection`                       |
+| `more-events:canvas-toolbar-rendered`     | the toolbar above a selection was built                              | `leaf`, `toolbarEl`, `selection`          |
+| `more-events:canvas-viewport-changed`     | the canvas was panned or zoomed, and came to rest                    | `leaf`, `viewport`                        |
 
 `change` lists the ids of the nodes and of the connections that were `added`, `changed` and `removed`. `selection` holds copies of the selected nodes and connections, as the canvas file stores them. `viewport` is `{ x, y, zoom }`: the canvas point in the middle of the view, and the zoom as a power of two (0 is 100 %), the same three numbers the canvas keeps in its tab's state. `node` is a copy of the card as the canvas file stores it, `nodeEl` the card's element, and `isFirstRender` whether this pass built it.
 

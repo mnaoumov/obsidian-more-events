@@ -35,26 +35,6 @@ interface AddedCardResult {
 }
 
 /**
- * A card kind that keeps its content in `child`, as a text card does once its own render has made it.
- */
-interface CardWithContent {
-  readonly child?: unknown;
-}
-
-/**
- * What one event handed the listener, read while it ran.
- */
-interface RenderRecord {
-  readonly color: string | null;
-  readonly hasContent: boolean;
-  readonly isFirstRender: boolean;
-  readonly isLeafMatch: boolean;
-  readonly isNodeElMatch: boolean;
-  readonly nodeId: string;
-  readonly text: string | null;
-}
-
-/**
  * What the suite keeps in Obsidian between its short closures.
  */
 interface CanvasNodeRenderedEventsContext {
@@ -77,6 +57,26 @@ interface CanvasNodeRenderedEventsContext {
    * Whether the Canvas core plugin was enabled before the suite turned it on.
    */
   readonly wasCanvasEnabled: boolean;
+}
+
+/**
+ * A card kind that keeps its content in `child`, as a text card does once its own render has made it.
+ */
+interface CardWithContent {
+  readonly child?: unknown;
+}
+
+/**
+ * What one event handed the listener, read while it ran.
+ */
+interface RenderRecord {
+  readonly color: null | string;
+  readonly hasContent: boolean;
+  readonly isFirstRender: boolean;
+  readonly isLeafMatch: boolean;
+  readonly isNodeElMatch: boolean;
+  readonly nodeId: string;
+  readonly text: null | string;
 }
 
 /*

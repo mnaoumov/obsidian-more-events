@@ -65,16 +65,6 @@ interface CanvasNodeSeam {
 }
 
 /**
- * A render pass in progress on one node: how deep the subclass and base `render` calls nest, and whether the pass
- * builds the element.
- */
-interface NodeRender {
-  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The nesting depth is counted up and down as the overrides call super.
-  depth: number;
-  readonly isFirstRender: boolean;
-}
-
-/**
  * The members of the `Canvas` class (`JP`, `app.js:153588` in 1.15.0) the patch reads and wraps.
  */
 interface CanvasSeam {
@@ -125,6 +115,16 @@ interface CanvasViewSeam {
  * The methods that write `canvas.data`, each the only way an edit, an undo or a redo, or a read of the file reaches it.
  */
 type ContentWriterName = 'applyHistory' | 'overrideHistory' | 'requestSave' | 'setData';
+
+/**
+ * A render pass in progress on one node: how deep the subclass and base `render` calls nest, and whether the pass
+ * builds the element.
+ */
+interface NodeRender {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The nesting depth is counted up and down as the overrides call super.
+  depth: number;
+  readonly isFirstRender: boolean;
+}
 
 const CONTENT_WRITER_NAMES: readonly ContentWriterName[] = ['applyHistory', 'overrideHistory', 'requestSave', 'setData'];
 
@@ -232,7 +232,7 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
   private isCanvasPatched = false;
   private isNodePatched = false;
   private readonly nodeRenders = new WeakMap<CanvasNodeSeam, NodeRender>();
-  private patchedNodeRenderPrototypes = new WeakSet<object>();
+  private patchedNodeRenderPrototypes = new WeakSet();
   private readonly selectionsBefore = new WeakMap<CanvasSeam, readonly unknown[]>();
   private viewportWatches = new WeakMap<CanvasSeam, ViewportWatch>();
 
@@ -256,7 +256,7 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       this.isActive = false;
       this.isCanvasPatched = false;
       this.isNodePatched = false;
-      this.patchedNodeRenderPrototypes = new WeakSet<object>();
+      this.patchedNodeRenderPrototypes = new WeakSet();
       this.viewportWatches = new WeakMap<CanvasSeam, ViewportWatch>();
     });
 
@@ -277,6 +277,21 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       return;
     }
     this.app.workspace.trigger(CANVAS_CONTENT_CHANGED_EVENT_NAME, canvas.view.leaf, change);
+  }
+
+  private announceNodeRendered(node: CanvasNodeSeam, isFirstRender: boolean): void {
+    const { canvas } = node;
+    // The temporary node a connection is dragged to is rendered too, but no canvas holds it.
+    if (!this.isActive || canvas.nodes.get(node.id) !== node) {
+      return;
+    }
+    this.app.workspace.trigger(
+      CANVAS_NODE_RENDERED_EVENT_NAME,
+      canvas.view.leaf,
+      castTo<AllCanvasNodeData>(node.getData()),
+      node.nodeEl,
+      isFirstRender
+    );
   }
 
   private announceSelectionChange(canvas: CanvasSeam): void {
@@ -429,21 +444,6 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
         watch.baseline = readViewport(openCanvas);
       }
     }
-  }
-
-  private announceNodeRendered(node: CanvasNodeSeam, isFirstRender: boolean): void {
-    const { canvas } = node;
-    // The temporary node a connection is dragged to is rendered too, but no canvas holds it.
-    if (!this.isActive || canvas.nodes.get(node.id) !== node) {
-      return;
-    }
-    this.app.workspace.trigger(
-      CANVAS_NODE_RENDERED_EVENT_NAME,
-      canvas.view.leaf,
-      castTo<AllCanvasNodeData>(node.getData()),
-      node.nodeEl,
-      isFirstRender
-    );
   }
 
   private patchNode(node: CanvasNodeSeam): void {
