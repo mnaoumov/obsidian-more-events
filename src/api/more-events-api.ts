@@ -29,6 +29,7 @@ import type {
   CanvasNodeConnectionDropMenuEventName,
   CanvasNodeEditingChangedEventName,
   CanvasNodeMenuEventName,
+  CanvasNodeRenderedEventName,
   CanvasReadOnlyChangedEventName,
   CanvasSelectionChangedEventName,
   CanvasSelectionMenuEventName,
@@ -118,6 +119,7 @@ export type {
   CanvasNodeConnectionDropMenuEventName,
   CanvasNodeEditingChangedEventName,
   CanvasNodeMenuEventName,
+  CanvasNodeRenderedEventName,
   CanvasReadOnlyChangedEventName,
   CanvasSelectionChangedEventName,
   CanvasSelectionMenuEventName,
@@ -418,7 +420,7 @@ export const PLUGIN_API_CONTRACT: ApiContract = MORE_EVENTS_API_CONTRACT;
  * The version of the contract above — independent of the plugin's own version, so a consumer asks for
  * `'^1'` and keeps working across releases that change nothing it depends on.
  *
- * `1.15.0` rather than `2.0.0`, for the same reason every earlier step was a minor: the events since `1.0.0`
+ * `1.17.0` rather than `2.0.0`, for the same reason every earlier step was a minor: the events since `1.0.0`
  * were ADDED and nothing already published changed its meaning, so a consumer written against any
  * `1.x` compiles and runs unaltered. The payloads are declared additive-only in `api.d.ts` precisely so
  * this stays a minor.
@@ -439,9 +441,10 @@ export const PLUGIN_API_CONTRACT: ApiContract = MORE_EVENTS_API_CONTRACT;
  * menu, the **Sync history** view's multi-selection menu and the **Publish changes** dialog's file row menu. `1.13.0`
  * added `more-events:sync-status-changed`, and `1.14.0` added the mobile navigation bar's tab button menu and the
  * relays of Obsidian's own share-sheet menus, `receive-text-menu` and `receive-files-menu`, and `1.15.0` added the four
- * mobile keyboard events, and `1.16.0` added `more-events:canvas-viewport-changed`.
+ * mobile keyboard events, and `1.16.0` added `more-events:canvas-viewport-changed`, and `1.17.0` added
+ * `more-events:canvas-node-rendered`.
  */
-export const PLUGIN_API_VERSION = '1.16.0';
+export const PLUGIN_API_VERSION = '1.17.0';
 
 /**
  * The File Explorer vault-root context-menu event.
@@ -502,6 +505,11 @@ export const CANVAS_TOOLBAR_RENDERED_EVENT_NAME: CanvasToolbarRenderedEventName 
  * Triggered on `app.workspace` after a canvas was panned or zoomed and its viewport has come to rest.
  */
 export const CANVAS_VIEWPORT_CHANGED_EVENT_NAME: CanvasViewportChangedEventName = 'more-events:canvas-viewport-changed';
+
+/**
+ * Triggered on `app.workspace` after a canvas card's element was built or brought up to date by a render pass.
+ */
+export const CANVAS_NODE_RENDERED_EVENT_NAME: CanvasNodeRenderedEventName = 'more-events:canvas-node-rendered';
 
 /**
 Before a changed text-view snapshot is written.

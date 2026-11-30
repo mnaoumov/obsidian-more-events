@@ -17,6 +17,7 @@ import {
 import {
   CANVAS_CONTENT_CHANGED_EVENT_NAME,
   CANVAS_NODE_EDITING_CHANGED_EVENT_NAME,
+  CANVAS_NODE_RENDERED_EVENT_NAME,
   CANVAS_READ_ONLY_CHANGED_EVENT_NAME,
   CANVAS_SELECTION_CHANGED_EVENT_NAME,
   CANVAS_TOOLBAR_RENDERED_EVENT_NAME,
@@ -173,7 +174,10 @@ class FakeCanvas {
  * the component, which removes them.
  */
 class FakeNode {
+  public initialized = false;
   public isEditing = false;
+  public readonly nodeEl = castTo<HTMLElement>({ className: 'canvas-node' });
+  public renderError: Error | null = null;
   public x = 0;
 
   public constructor(public readonly canvas: FakeCanvas, public readonly id: string) {}
@@ -182,12 +186,29 @@ class FakeNode {
     return { id: this.id, x: this.x };
   }
 
+  public render(): void {
+    if (this.renderError) {
+      throw this.renderError;
+    }
+    this.initialized = true;
+  }
+
   public setIsEditing(isEditing: boolean): void {
     this.isEditing = isEditing;
   }
 }
 
-class FakeTextNode extends FakeNode {}
+class FakeGroupNode extends FakeNode {}
+
+class FakeTextNode extends FakeNode {
+  public renderedText = '';
+  public text = '';
+
+  public override render(): void {
+    super.render();
+    this.renderedText = this.text;
+  }
+}
 
 class FakeToolbar {
   public readonly menuEl = { childElementCount: 0 };
@@ -285,6 +306,8 @@ describe('CanvasPatchComponent', () => {
 
     it('should restore every method on unload', () => {
       const originalRender = FakeToolbar.prototype.render;
+      const originalNodeRender = FakeNode.prototype.render;
+      const originalTextNodeRender = FakeTextNode.prototype.render;
       const originalSetIsEditing = FakeNode.prototype.setIsEditing;
       const originalSetReadonly = FakeCanvas.prototype.setReadonly;
       canvas.addNode(new FakeTextNode(canvas, 'n1'));
@@ -292,6 +315,8 @@ describe('CanvasPatchComponent', () => {
       component.unload();
 
       expect(FakeToolbar.prototype.render).toBe(originalRender);
+      expect(FakeNode.prototype.render).toBe(originalNodeRender);
+      expect(FakeTextNode.prototype.render).toBe(originalTextNodeRender);
       expect(FakeNode.prototype.setIsEditing).toBe(originalSetIsEditing);
       expect(FakeCanvas.prototype.setReadonly).toBe(originalSetReadonly);
     });
@@ -541,6 +566,78 @@ describe('CanvasPatchComponent', () => {
       canvas.menu.render(true);
 
       expect(triggered).toEqual([]);
+    });
+  });
+
+  describe('card rendered', () => {
+    function renderEvents(): unknown[][] {
+      return triggered.filter(([name]) => name === CANVAS_NODE_RENDERED_EVENT_NAME);
+    }
+
+    it('should announce each pass once, after the card kind\'s own work, with the first pass marked', () => {
+      const node = new FakeTextNode(canvas, 'n1');
+      canvas.addNode(node);
+      component.load();
+      const textsAtEvent: string[] = [];
+      app.workspace.on(CANVAS_NODE_RENDERED_EVENT_NAME, () => {
+        textsAtEvent.push(node.renderedText);
+      });
+
+      node.text = 'one';
+      node.render();
+      node.x = 5;
+      node.text = 'two';
+      node.render();
+
+      expect(renderEvents()).toEqual([
+        [CANVAS_NODE_RENDERED_EVENT_NAME, leaf, { id: 'n1', x: 0 }, node.nodeEl, true],
+        [CANVAS_NODE_RENDERED_EVENT_NAME, leaf, { id: 'n1', x: 5 }, node.nodeEl, false]
+      ]);
+      expect(textsAtEvent).toEqual(['one', 'two']);
+    });
+
+    it('should reach a card kind first met through addNode', () => {
+      canvas.addNode(new FakeTextNode(canvas, 'n1'));
+      component.load();
+      const group = new FakeGroupNode(canvas, 'g1');
+      canvas.addNode(group);
+
+      group.render();
+
+      expect(renderEvents()).toEqual([[CANVAS_NODE_RENDERED_EVENT_NAME, leaf, { id: 'g1', x: 0 }, group.nodeEl, true]]);
+    });
+
+    it('should not announce a node the canvas does not hold', () => {
+      canvas.addNode(new FakeTextNode(canvas, 'n1'));
+      component.load();
+
+      new FakeTextNode(canvas, 'dummy').render();
+
+      expect(renderEvents()).toEqual([]);
+    });
+
+    it('should pass a render error on, announce nothing, and announce the next pass', () => {
+      const node = addNode(canvas, 'n1');
+      component.load();
+      node.renderError = new Error('render failed');
+
+      expect(() => {
+        node.render();
+      }).toThrow('render failed');
+      node.renderError = null;
+      node.render();
+
+      expect(renderEvents()).toEqual([[CANVAS_NODE_RENDERED_EVENT_NAME, leaf, { id: 'n1', x: 0 }, node.nodeEl, true]]);
+    });
+
+    it('should announce nothing once unloaded', () => {
+      const node = addNode(canvas, 'n1');
+      component.load();
+      component.unload();
+
+      node.render();
+
+      expect(renderEvents()).toEqual([]);
     });
   });
 
