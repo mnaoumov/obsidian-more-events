@@ -31,7 +31,7 @@ Without it, a plugin that needs such an event reads undocumented internals or pa
 
 A copy of the vault ships with every release. You can access it via any of the following:
 
-1. Running the **`More Events`: Open demo vault** command.
+1. Running the **`More Events`: Open demo vault** command, on desktop. The command is not available on mobile, so use the next option there.
 2. Downloading `more-events-demo-vault.zip` from the [Releases](https://github.com/mnaoumov/obsidian-more-events/releases). It unzips into a single `more-events-demo-vault-<version>` folder.
 3. Browsing its source in [`demo-vault/`](./demo-vault/README.md) in this repository.
 
