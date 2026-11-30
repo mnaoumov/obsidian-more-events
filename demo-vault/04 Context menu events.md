@@ -136,7 +136,7 @@ caption: Show the All properties and History views
 await require('/demoSetup.ts').showAllPropertiesAndHistoryViews(app);
 ```
 
-Manual equivalent: **All properties** from the command palette; then turn on **Web viewer** in **Settings -> Core plugins**, open a page in it, and run **Web viewer: Show history**.
+Manual equivalent: **All properties** from the command palette; then turn on **Web viewer** in **Settings -> Core plugins**, open a page in it, and run `Web viewer: Show history`.
 
 Then start listening:
 
