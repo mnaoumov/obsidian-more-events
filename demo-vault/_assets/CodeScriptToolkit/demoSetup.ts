@@ -1791,7 +1791,13 @@ export function startListeningToCommands(app: App): void {
   listener.load();
   commandsListenerHolder.component = listener;
   listener.registerEvent(app.workspace.on('more-events:command-executed', (command) => {
-    new Notice(`Command: ${command.id} (${command.name})`);
+    new Notice(createFragment((fragment) => {
+      fragment.appendText('Command: ');
+      appendCodeBlock(fragment, command.name);
+      fragment.appendText(' (');
+      appendCodeBlock(fragment, command.id);
+      fragment.appendText(')');
+    }));
   }));
   new Notice('Listening for commands');
 }
