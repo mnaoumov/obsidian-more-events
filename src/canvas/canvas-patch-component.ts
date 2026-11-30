@@ -3,6 +3,7 @@ import type {
   App,
   WorkspaceLeaf
 } from 'obsidian';
+import type { AllCanvasNodeData } from 'obsidian/canvas.d.ts';
 
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
@@ -16,6 +17,7 @@ import type {
 import {
   CANVAS_CONTENT_CHANGED_EVENT_NAME,
   CANVAS_NODE_EDITING_CHANGED_EVENT_NAME,
+  CANVAS_NODE_RENDERED_EVENT_NAME,
   CANVAS_READ_ONLY_CHANGED_EVENT_NAME,
   CANVAS_SELECTION_CHANGED_EVENT_NAME,
   CANVAS_TOOLBAR_RENDERED_EVENT_NAME,
@@ -49,13 +51,27 @@ interface CanvasItemSeam {
 }
 
 /**
- * The members of a node's base class (`app.js:156237` in 1.15.0) the patch reads and wraps.
+ * The members of a node's base class (`app.js:156237` in 1.15.0, `Ur`, `:154414` in 1.15.1) the patch reads and wraps.
  */
 interface CanvasNodeSeam {
   readonly canvas: CanvasSeam;
+  readonly getData: () => unknown;
   readonly id: string;
+  readonly initialized?: boolean;
   readonly isEditing?: boolean;
+  readonly nodeEl: HTMLElement;
+  readonly render: () => void;
   readonly setIsEditing: (isEditing: boolean) => void;
+}
+
+/**
+ * A render pass in progress on one node: how deep the subclass and base `render` calls nest, and whether the pass
+ * builds the element.
+ */
+interface NodeRender {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The nesting depth is counted up and down as the overrides call super.
+  depth: number;
+  readonly isFirstRender: boolean;
 }
 
 /**
@@ -165,7 +181,7 @@ ull until either.
 
 /**
  * Announces what happens to a canvas: its selection, its content, its read-only state, a card's editing state, the
- * selection toolbar being rebuilt, and its viewport being panned or zoomed.
+ * selection toolbar being rebuilt, its viewport being panned or zoomed, and a card being rendered.
  *
  * **Obsidian raises none of these, and the classes involved are not exported**, so every canvas plugin that wants one
  * patches the same `Canvas` prototype today. This is that patch, once, for everybody, the way the `Menu` patch is for
@@ -198,6 +214,14 @@ ull until either.
  *   viewport with the last one. `setViewport` (`:152404`), called only by `clear()` and the view state restore, and
  *   the queued zoom to fit `onResize` runs for a file just read (`:152716`), RESTORE the viewport: their rest is the
  *   new baseline, not an announcement.
+ * - **Card rendered** (measured in catalyst 1.15.1). The node base class's `render()` (`Ur`, `app.js:154532`) builds
+ *   the card's element on its first call (`initialize()`, guarded by `initialized`) and writes its position, size and
+ *   color on every call; each kind of card overrides it and calls `super.render()` first (`:155119`, `:155209`,
+ *   `:155500`, `:155900`), then brings its own content up to date. The canvas frame renders every dirty card that is
+ *   attached (`:152933`), and a few callers render a card directly. So every prototype in a card's chain that owns
+ *   `render` is wrapped, reached from every card an open canvas holds and every `addNode`, and the outermost call
+ *   announces when it returns. Virtualization (`:153006`) re-attaches an element already built with no render, so a
+ *   card scrolling back into view is not announced.
  *
  * The classes are reached from the first canvas leaf that has a canvas, so nothing is patched until one is open.
  */
@@ -207,6 +231,8 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
   private isActive = false;
   private isCanvasPatched = false;
   private isNodePatched = false;
+  private readonly nodeRenders = new WeakMap<CanvasNodeSeam, NodeRender>();
+  private patchedNodeRenderPrototypes = new WeakSet<object>();
   private readonly selectionsBefore = new WeakMap<CanvasSeam, readonly unknown[]>();
   private viewportWatches = new WeakMap<CanvasSeam, ViewportWatch>();
 
@@ -230,6 +256,7 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       this.isActive = false;
       this.isCanvasPatched = false;
       this.isNodePatched = false;
+      this.patchedNodeRenderPrototypes = new WeakSet<object>();
       this.viewportWatches = new WeakMap<CanvasSeam, ViewportWatch>();
     });
 
@@ -382,17 +409,18 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
       }
     });
 
-    const [firstNode] = canvas.nodes.values();
-    if (firstNode) {
-      this.patchNode(firstNode);
-    }
-
-    // The canvases already open have opened: where each one is looking now is where its first gesture starts from.
     for (const leaf of this.app.workspace.getLeavesOfType('canvas')) {
       const openCanvas = castTo<Partial<CanvasViewSeam>>(leaf.view).canvas;
       if (!openCanvas) {
         continue;
       }
+
+      // Each kind of card is its own class, so every card already open is a chance to meet one.
+      for (const node of openCanvas.nodes.values()) {
+        this.patchNode(node);
+      }
+
+      // The canvases already open have opened: where each one is looking now is where its first gesture starts from.
       const watch = this.getViewportWatch(openCanvas);
       if (openCanvas.viewportChanged) {
         watch.isRestoring = true;
@@ -403,20 +431,42 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
     }
   }
 
-  private patchNode(node: CanvasNodeSeam): void {
-    if (this.isNodePatched) {
+  private announceNodeRendered(node: CanvasNodeSeam, isFirstRender: boolean): void {
+    const { canvas } = node;
+    // The temporary node a connection is dragged to is rendered too, but no canvas holds it.
+    if (!this.isActive || canvas.nodes.get(node.id) !== node) {
       return;
     }
-    this.isNodePatched = true;
+    this.app.workspace.trigger(
+      CANVAS_NODE_RENDERED_EVENT_NAME,
+      canvas.view.leaf,
+      castTo<AllCanvasNodeData>(node.getData()),
+      node.nodeEl,
+      isFirstRender
+    );
+  }
 
+  private patchNode(node: CanvasNodeSeam): void {
     // The node subclasses (text, file, link, group) inherit the method; patch the class that declares it.
+    const nodePrototypes: CanvasNodeSeam[] = [];
     let nodePrototype = castTo<CanvasNodeSeam | null>(Object.getPrototypeOf(node));
-    while (nodePrototype && !Object.hasOwn(nodePrototype, 'setIsEditing')) {
+    while (nodePrototype) {
+      nodePrototypes.push(nodePrototype);
+      if (Object.hasOwn(nodePrototype, 'setIsEditing')) {
+        break;
+      }
       nodePrototype = castTo<CanvasNodeSeam | null>(Object.getPrototypeOf(nodePrototype));
     }
     if (!nodePrototype) {
       return;
     }
+
+    this.patchNodeRender(nodePrototypes);
+
+    if (this.isNodePatched) {
+      return;
+    }
+    this.isNodePatched = true;
 
     this.registerMethodPatch({
       $object: nodePrototype,
@@ -430,6 +480,43 @@ export class CanvasPatchComponent extends MonkeyAroundComponent {
         }
       }
     });
+  }
+
+  private patchNodeRender(nodePrototypes: readonly CanvasNodeSeam[]): void {
+    // Every kind of card overrides `render` and calls `super.render()` first, so the pass is over only when the
+    // outermost of the nested calls returns.
+    for (const nodePrototype of nodePrototypes) {
+      if (!Object.hasOwn(nodePrototype, 'render') || this.patchedNodeRenderPrototypes.has(nodePrototype)) {
+        continue;
+      }
+      this.patchedNodeRenderPrototypes.add(nodePrototype);
+      this.registerMethodPatch({
+        $object: nodePrototype,
+        methodName: 'render',
+        patchHandler: ({ fallback, originalThis }) => {
+          let nodeRender = this.nodeRenders.get(originalThis);
+          if (nodeRender) {
+            nodeRender.depth++;
+          } else {
+            nodeRender = { depth: 1, isFirstRender: !originalThis.initialized };
+            this.nodeRenders.set(originalThis, nodeRender);
+          }
+
+          try {
+            fallback();
+          } finally {
+            nodeRender.depth--;
+            if (nodeRender.depth === 0) {
+              this.nodeRenders.delete(originalThis);
+            }
+          }
+
+          if (nodeRender.depth === 0) {
+            this.announceNodeRendered(originalThis, nodeRender.isFirstRender);
+          }
+        }
+      });
+    }
   }
 
   private patchOpenCanvas(): void {

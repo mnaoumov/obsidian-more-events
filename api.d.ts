@@ -2061,3 +2061,21 @@ declare module 'obsidian' {
     on(name: CanvasViewportChangedEventName, callback: (leaf: WorkspaceLeaf, viewport: CanvasViewport) => unknown, context?: unknown): EventRef;
   }
 }
+
+/** A canvas card's element was built or brought up to date by a render pass. @since 1.17.0 */
+export type CanvasNodeRenderedEventName = 'more-events:canvas-node-rendered';
+
+declare module 'obsidian' {
+  interface Workspace {
+    /**
+     * A canvas card was rendered: its element was built, on the first pass, or brought up to date with the card's
+     * position, size, color and content, on a later one. Triggered after the whole pass, Obsidian's own work for the
+     * card's kind included, so an element added to `nodeEl` here shows on the card. Obsidian keeps the same element
+     * for the card's lifetime, so a decoration added once lasts, and `isFirstRender` says when to add it. A card that
+     * scrolls back into view is re-attached with no render, and is not announced. A pass Obsidian makes several times
+     * in a row, such as a text card fitting its height to its text, is announced each time.
+     * @since 1.17.0
+     */
+    on(name: CanvasNodeRenderedEventName, callback: (leaf: WorkspaceLeaf, node: AllCanvasNodeData, nodeEl: HTMLElement, isFirstRender: boolean) => unknown, context?: unknown): EventRef;
+  }
+}
