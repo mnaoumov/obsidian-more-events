@@ -435,7 +435,7 @@ this.registerEvent(this.app.workspace.on('more-events:sync-status-menu', (menu, 
 
 These three exist only in the mobile app, so this demo vault has no button for them:
 
-1. `more-events:tab-switcher-menu` fires when you long-press the tab button in the navigation bar at the bottom of the screen. Its menu holds **New tab**, **Undo close tab** and the items that close tabs, and it hands over the leaf those items act on, the most recently active one (`null` when there is none). The same menu also opens from the chevron inside the tab switcher, on a tap; that one is not announced, because nothing tells it apart from any other menu.
+1. `more-events:tab-switcher-menu` fires when you long-press the tab button in the navigation bar at the bottom of the screen. Its menu holds **New tab**, **Undo close tab** and the items that close tabs, and it hands over the leaf those items act on, the most recently active one (`null` when there is none). The same menu also opens from the chevron inside the tab switcher, on a tap; that one is not announced, because nothing tells it apart from any other menu. <!-- markdownlint-disable-line command-name-as-code -- New tab and Undo close tab are items of the tab button menu here, not the commands. -->
 2. `more-events:receive-text-menu` fires when you share text to Obsidian from another app. It hands over the shared text. Obsidian adds **Add text to file** and **Choose a file...** to this menu, and **Daily notes** adds **Today's daily note**.
 3. `more-events:receive-files-menu` fires when you share files to Obsidian from another app, after you tap **Import into vault**: the menu that confirms the import. It hands over the vault files the import created.
 
