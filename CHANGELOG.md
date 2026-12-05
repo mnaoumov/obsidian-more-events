@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## 1.7.0
+
+This release has 2 new features, 3 fixes and 10 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **canvas:** announce a canvas card rendered
+- **canvas:** announce canvas viewport changes after a pan or zoom settles
+
+### Fixed
+
+- **deps:** float @mnaoumov/typescript-dev-toolkit to ^11.1.2
+- **demo-vault:** render the command name and id as code in the command notice
+- load again after an update or Hot Reload instead of failing on an already published API
+
+### Documentation
+
+- write command names as one code span, never bold
+- **readme:** add the missing comma to the Debugging section
+- write the remaining command names as code
+- write command names as one code span
+- write bare command names as code
+- say the Open demo vault command is desktop-only
+- refresh the See also section with Advanced Canvas and Vault Automation
+- switch the README badge line to the plugin set
+- confirm the mobile menus suite on the harness's closed-window retry
+- record the 1.6.0 release in AGENTS.md
+
 ## 1.6.0
 
 This release has 2 new features and 2 documentation changes. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
