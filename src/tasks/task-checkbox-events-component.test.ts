@@ -55,7 +55,7 @@ interface TestWorkspaceWindow {
   readonly win: Window;
 }
 
-type WindowHandler = (workspaceWindow: TestWorkspaceWindow) => void;
+type WindowHandler = (workspaceWindow: TestWorkspaceWindow, win: Window) => void;
 
 const FILE = castTo<TFile>({ path: 'note.md' });
 
@@ -167,11 +167,15 @@ describe('TaskCheckboxEventsComponent', () => {
     const addSpies = [leafWindow, laterWindow].map((win) => vi.spyOn(win, 'addEventListener'));
     const removeSpies = [leafWindow, laterWindow].map((win) => vi.spyOn(win, 'removeEventListener'));
     const { leaf } = createLeaf('', 'preview', leafWindow);
+    vi.useFakeTimers();
     const { component, windowHandlers } = loadComponent([leaf]);
+    // Pop-out windows are reached once the layout is ready, which `forEachWindow` waits for on a timer.
+    vi.runAllTimers();
+    vi.useRealTimers();
 
-    windowHandlers.get('window-open')?.({ win: laterWindow });
-    windowHandlers.get('window-open')?.({ win: laterWindow });
-    windowHandlers.get('window-close')?.({ win: laterWindow });
+    windowHandlers.get('window-open')?.({ win: laterWindow }, laterWindow);
+    windowHandlers.get('window-open')?.({ win: laterWindow }, laterWindow);
+    windowHandlers.get('window-close')?.({ win: laterWindow }, laterWindow);
     component.unload();
 
     expect(addSpies.map((spy) => spy.mock.calls.length)).toEqual([4, 4]);
@@ -228,6 +232,10 @@ function createApp(leaves: TestLeaf[]): TestApp {
         windowHandlers.set(name, handler);
         return events.on(name, castTo<(...data: unknown[]) => unknown>(handler));
       },
+      onLayoutReady: (callback: () => void): void => {
+        callback();
+      },
+      rootSplit: { win: window },
       trigger
     }
   });

@@ -3,6 +3,7 @@ import type {
   Menu as MenuOriginal
 } from 'obsidian';
 
+import { forEachWindow } from '@mnaoumov/obsidian-lib/components/all-windows-event-component';
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { Menu } from 'obsidian';
@@ -142,7 +143,6 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
   private lastContextMenuEvent: MouseEvent | null = null;
   private readonly menuAnnouncers: readonly MenuAnnouncer[];
   private readonly positionedMenuAnnouncers: readonly PositionedMenuAnnouncer[];
-  private readonly recordedWindows = new Map<Window, () => void>();
 
   /**
    * Creates the component.
@@ -163,20 +163,12 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
   public override onload(): void {
     super.onload();
 
-    this.recordWindow(window);
-    this.app.workspace.iterateAllLeaves((leaf) => {
-      this.recordWindow(leaf.getContainer().win);
+    forEachWindow({
+      app: this.app,
+      callback: (win) => this.recordWindow(win),
+      component: this
     });
-    this.registerEvent(this.app.workspace.on('window-open', (workspaceWindow) => {
-      this.recordWindow(workspaceWindow.win);
-    }));
-    this.registerEvent(this.app.workspace.on('window-close', (workspaceWindow) => {
-      this.recordedWindows.get(workspaceWindow.win)?.();
-    }));
     this.register(() => {
-      for (const stopRecording of this.recordedWindows.values()) {
-        stopRecording();
-      }
       this.lastContextMenuEvent = null;
     });
 
@@ -243,20 +235,15 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
     this.announceAnchoredMenu(menu);
   }
 
-  private recordWindow(win: Window): void {
-    if (this.recordedWindows.has(win)) {
-      return;
-    }
-
+  private recordWindow(win: Window): () => void {
     const recordEventPath = (event_: MouseEvent): void => {
       this.eventPaths.set(event_, event_.composedPath());
       this.lastContextMenuEvent = event_;
     };
     // Capture phase on the window, so the path is recorded before any listener on the way can stop the event.
     win.addEventListener('contextmenu', recordEventPath, { capture: true });
-    this.recordedWindows.set(win, () => {
+    return () => {
       win.removeEventListener('contextmenu', recordEventPath, { capture: true });
-      this.recordedWindows.delete(win);
-    });
+    };
   }
 }
