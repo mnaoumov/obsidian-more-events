@@ -4,7 +4,6 @@ import type {
 } from 'obsidian';
 
 import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
-import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 
 import type {
   DeferredMenuAnnouncer,
@@ -26,17 +25,6 @@ export interface SyncStatusMenuEventsComponentConstructorParams {
    * The Obsidian application instance.
    */
   readonly app: App;
-}
-
-// TODO(T8634): Read `menu.parentEl` directly once a published `obsidian-typings` release declares `Menu.parentEl`.
-/**
- * A menu, as far as telling the status menu apart needs it.
- */
-interface MenuWithParentEl {
-  /**
-   * The element `setParentElement` anchored the menu to, if any.
-   */
-  readonly parentEl?: HTMLElement | null;
 }
 
 /**
@@ -72,7 +60,7 @@ export class SyncStatusMenuEventsComponent extends ComponentEx implements Deferr
    * @returns `true` when the menu is anchored to the **Sync** status icon.
    */
   public announceDeferredMenu(menu: Menu): boolean {
-    const { parentEl } = castTo<MenuWithParentEl>(menu);
+    const { parentEl } = menu;
     return !!parentEl && this.announcePositionedMenu(menu, parentEl);
   }
 
