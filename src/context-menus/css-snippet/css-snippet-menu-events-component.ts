@@ -33,36 +33,6 @@ export interface CssSnippetMenuEventsComponentConstructorParams {
 }
 
 /**
- * The Settings modal, as far as knowing a snippet row is shown in it needs it.
- */
-interface AppSetting {
-  readonly activeTab: null | SettingTabEntry;
-  readonly modalEl: HTMLElement;
-}
-
-/**
- * The app, as far as telling a CSS snippet's row menu apart needs it.
- */
-interface AppWithSetting {
-  readonly customCss: CustomCss;
-  readonly setting?: AppSetting;
-}
-
-/**
- * The snippet manager, as far as knowing which snippets exist needs it.
- */
-interface CustomCss {
-  readonly snippets: readonly string[];
-}
-
-/**
- * One settings tab.
- */
-interface SettingTabEntry {
-  readonly id: string;
-}
-
-/**
  * Publishes the context-menu event of a snippet's row on the **CSS snippets** page of **Settings -> Appearance**.
  *
  * **That menu fires nothing, so it is announced through {@link DeferredMenuAnnouncer}.** On the desktop app, each
@@ -98,14 +68,14 @@ export class CssSnippetMenuEventsComponent extends ComponentEx implements Deferr
    * @returns `true` when the right-click landed on a known snippet's row in the Settings modal's **Appearance** tab.
    */
   public announceDeferredMenu(menu: Menu, _mouseEvent: MouseEvent, eventPath: readonly EventTarget[]): boolean {
-    const app = castTo<AppWithSetting>(this.app);
-    if (app.setting?.activeTab?.id !== APPEARANCE_SETTING_TAB_ID || !eventPath.includes(app.setting.modalEl)) {
+    const { customCss, setting } = this.app;
+    if (setting.activeTab?.id !== APPEARANCE_SETTING_TAB_ID || !eventPath.includes(setting.modalEl)) {
       return false;
     }
 
     const rowEl = eventPath.find(isSnippetRowEl);
     const name = rowEl?.querySelector(SETTING_ITEM_NAME_SELECTOR)?.textContent;
-    if (name === undefined || !app.customCss.snippets.includes(name)) {
+    if (name === undefined || !customCss.snippets.includes(name)) {
       return false;
     }
 

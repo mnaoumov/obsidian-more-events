@@ -26,24 +26,6 @@ export interface SyncStatusEventsComponentConstructorParams {
 }
 
 /**
- * The app, as far as reaching the core **Sync** plugin needs it.
- */
-interface AppWithInternalPlugins {
-  readonly internalPlugins: InternalPlugins;
-}
-
-/**
- * The core plugin manager, as far as this component needs it.
- */
-interface InternalPlugins {
-  /**
-   * `null` for an unknown id (`app.js:137434` in 1.15.0).
-   */
-  readonly getPluginById: (id: string) => null | SyncPluginWrapper;
-  readonly on: (name: 'change', callback: (plugin: unknown) => unknown) => EventRef;
-}
-
-/**
  * The core **Sync** plugin's instance, as far as this component needs it.
  */
 interface SyncPluginInstance {
@@ -98,8 +80,9 @@ export class SyncStatusEventsComponent extends ComponentEx {
    */
   public override onload(): void {
     super.onload();
-    const internalPlugins = castTo<AppWithInternalPlugins>(this.app).internalPlugins;
-    const wrapper = internalPlugins.getPluginById(SYNC_PLUGIN_ID);
+    const { internalPlugins } = this.app;
+    // The local shape adds the instance's own `status-change` event, which `obsidian-typings` does not declare.
+    const wrapper = castTo<null | SyncPluginWrapper>(internalPlugins.getPluginById(SYNC_PLUGIN_ID));
     if (!wrapper) {
       return;
     }

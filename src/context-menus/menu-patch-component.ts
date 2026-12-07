@@ -83,6 +83,7 @@ export interface PositionedMenuAnnouncer {
   readonly announcePositionedMenu: (menu: MenuOriginal, parentEl: HTMLElement) => boolean;
 }
 
+// TODO(T8634): Read `menu.parentEl` directly once a published `obsidian-typings` release declares `Menu.parentEl`.
 /**
  * A menu, as far as telling a positioned one apart needs it.
  */

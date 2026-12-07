@@ -45,12 +45,6 @@ describe('PluginSettingTabMenuEventsComponent', () => {
     expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [createDiv(), window])).toBe(false);
     expect(app.workspace.trigger).not.toHaveBeenCalled();
   });
-
-  it('should leave every menu alone before the Settings modal exists', () => {
-    const app = castTo<AppOriginal>({ internalPlugins: { plugins: {} }, workspace: { trigger: vi.fn() } });
-
-    expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [window])).toBe(false);
-  });
 });
 
 interface TestApp {

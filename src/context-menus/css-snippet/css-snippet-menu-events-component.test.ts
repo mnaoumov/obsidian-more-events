@@ -64,12 +64,6 @@ describe('CssSnippetMenuEventsComponent', () => {
 
     expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [rowEl, modalEl, window])).toBe(false);
   });
-
-  it('should leave every menu alone before the Settings modal exists', () => {
-    const app = castTo<AppOriginal>({ customCss: { snippets: [] }, workspace: { trigger: vi.fn() } });
-
-    expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [window])).toBe(false);
-  });
 });
 
 interface MutableSetting {

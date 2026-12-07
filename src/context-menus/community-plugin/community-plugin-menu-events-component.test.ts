@@ -47,11 +47,11 @@ describe('CommunityPluginMenuEventsComponent', () => {
     expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [rowEl, tabEl, window])).toBe(false);
   });
 
-  it('should leave every menu alone before the Settings modal exists', () => {
-    const app = castTo<AppOriginal>({ plugins: { manifests: {} }, workspace: { trigger: vi.fn() } });
+  it('should leave every menu alone while the Settings modal has no Community plugins tab', () => {
+    const { app, rowEl, tabEl } = createApp();
+    app.setting.settingTabs.splice(1);
 
-    expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [window])).toBe(false);
-    expect(new CommunityPluginMenuEventsComponent({ app }).announcePositionedMenu(Menu.create2__().asOriginalType2__(), createDiv())).toBe(false);
+    expect(isAnnounced(app, Menu.create2__().asOriginalType2__(), [rowEl, tabEl, window])).toBe(false);
   });
 
   it('should announce the menu of an installed community plugin\'s More options button', () => {
