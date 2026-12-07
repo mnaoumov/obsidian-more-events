@@ -35,16 +35,27 @@ export class FrontmatterEventsComponent extends ComponentEx {
   }
 
   /**
-  Establishes a baseline and subscribes to metadata indexing.
+  Subscribes to metadata indexing, and takes the baseline once the metadata cache is ready.
   */
   public override onload(): void {
     super.onload();
-    for (const file of this.app.vault.getMarkdownFiles()) {
-      const cache = this.app.metadataCache.getFileCache(file);
-      if (cache) {
-        this.snapshots.set(file, snapshot(cache));
+    let isActive = true;
+    this.register(() => {
+      isActive = false;
+    });
+    // The whole-vault baseline waits for the initial index, so it neither reads incomplete caches nor slows startup.
+    this.app.metadataCache.onCleanCache(() => {
+      if (!isActive) {
+        return;
       }
-    }
+      for (const file of this.app.vault.getMarkdownFiles()) {
+        const cache = this.app.metadataCache.getFileCache(file);
+        // A snapshot taken by the `changed` listener while indexing is newer than this read.
+        if (cache && !this.snapshots.has(file)) {
+          this.snapshots.set(file, snapshot(cache));
+        }
+      }
+    });
     this.registerEvent(this.app.metadataCache.on('changed', (file, _data, cache) => {
       const previous = this.snapshots.get(file);
       const current = snapshot(cache);

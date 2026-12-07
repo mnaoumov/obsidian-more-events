@@ -183,7 +183,7 @@ Measured on 2026-11-01. The catalyst 1.15.0 `TextFileView.save` (`app.js:132334`
 
 `Commands.executeCommandById` (`:144837`) delegates to `executeCommand` (`:144841`), which invokes the callback synchronously, catches synchronous failures, returns a boolean and drops async callback promises. It reports true even when a checkCallback declines to act. The seventh patch, `CommandEventsComponent`, preserves exactly this dispatch meaning. It patches only the command manager's executeCommand, so dispatch by id is not double-counted and future registrations are covered.
 
-`FrontmatterEventsComponent` uses public `metadataCache.changed`, without a patch. It retains cloned property snapshots keyed by TFile, so rename preserves the baseline and delete removes it. Initial indexing is silent; listeners receive independent copies and cannot corrupt the next baseline. Deep equality is the shared library's `isDeepEqual`, so nested objects reordered without semantic changes are silent.
+`FrontmatterEventsComponent` uses public `metadataCache.changed`, without a patch. It retains cloned property snapshots keyed by TFile, so rename preserves the baseline and delete removes it. The whole-vault baseline is read once `metadataCache.onCleanCache` fires, never in `onload`, which `obsidian-dev-toolkit`'s `no-vault-walk-before-metadata-cache-ready` forbids; a snapshot the `changed` listener took while indexing is kept over that later read. Initial indexing is silent; listeners receive independent copies and cannot corrupt the next baseline. Deep equality is the shared library's `isDeepEqual`, so nested objects reordered without semantic changes are silent.
 
 ## The Sync state seam, measured too
 
