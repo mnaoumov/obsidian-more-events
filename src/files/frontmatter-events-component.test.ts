@@ -31,7 +31,7 @@ describe('FrontmatterEventsComponent', () => {
     const file = castTo<TFile>({ path: 'alpha.md' });
     const pendingFile = castTo<TFile>({ path: 'bravo.md' });
     const cache: CachedMetadata = { frontmatter: { nested: { value: 1 }, position: {}, status: 'alpha' } };
-    const metadataCache = Object.assign(new Events(), { getFileCache: (candidate: TFile) => candidate === file ? cache : null });
+    const metadataCache = Object.assign(new Events(), { getFileCache: (candidate: TFile) => candidate === file ? cache : null, onCleanCache: runAtOnce });
     const vault = Object.assign(new Events(), { getMarkdownFiles: () => [file, pendingFile] });
     const trigger = vi.fn();
     const component = new FrontmatterEventsComponent({ app: castTo<App>({ metadataCache, vault, workspace: { trigger } }) });
@@ -69,7 +69,7 @@ describe('FrontmatterEventsComponent', () => {
   it('should keep cache mutation and listener mutation out of future old values', () => {
     const file = castTo<TFile>({});
     const nested = { value: 'alpha' };
-    const metadataCache = Object.assign(new Events(), { getFileCache: () => ({ frontmatter: { nested } }) });
+    const metadataCache = Object.assign(new Events(), { getFileCache: () => ({ frontmatter: { nested } }), onCleanCache: runAtOnce });
     const vault = Object.assign(new Events(), { getMarkdownFiles: () => [file] });
     const trigger = vi.fn();
     const component = new FrontmatterEventsComponent({ app: castTo<App>({ metadataCache, vault, workspace: { trigger } }) });
@@ -86,4 +86,54 @@ describe('FrontmatterEventsComponent', () => {
       component.unload();
     }
   });
+
+  it('should keep a snapshot taken while indexing over the baseline read once the cache is clean', () => {
+    const file = castTo<TFile>({ path: 'alpha.md' });
+    const otherFile = castTo<TFile>({ path: 'bravo.md' });
+    const callbacks: (() => void)[] = [];
+    const metadataCache = Object.assign(new Events(), {
+      getFileCache: (candidate: TFile): CachedMetadata => ({ frontmatter: ({ status: candidate === file ? 'stale' : 'other' }) }),
+      onCleanCache: (callback: () => void): void => {
+        callbacks.push(callback);
+      }
+    });
+    const vault = Object.assign(new Events(), { getMarkdownFiles: () => [file, otherFile] });
+    const trigger = vi.fn();
+    const component = new FrontmatterEventsComponent({ app: castTo<App>({ metadataCache, vault, workspace: { trigger } }) });
+    component.load();
+    try {
+      metadataCache.trigger('changed', file, '', { frontmatter: { status: 'indexed' } });
+      expect(trigger).not.toHaveBeenCalled();
+      for (const callback of callbacks) {
+        callback();
+      }
+      metadataCache.trigger('changed', file, '', { frontmatter: { status: 'indexed' } });
+      expect(trigger).not.toHaveBeenCalled();
+      metadataCache.trigger('changed', otherFile, '', { frontmatter: { status: 'edited' } });
+      expect(trigger.mock.calls[0]).toEqual(['more-events:frontmatter-changed', otherFile, { changedKeys: ['status'], newValues: { status: 'edited' }, oldValues: { status: 'other' } }]);
+    } finally {
+      component.unload();
+    }
+  });
+
+  it('should not take a baseline when unloaded before the cache is clean', () => {
+    const callbacks: (() => void)[] = [];
+    const getMarkdownFiles = vi.fn(() => []);
+    const metadataCache = Object.assign(new Events(), {
+      onCleanCache: (callback: () => void): void => {
+        callbacks.push(callback);
+      }
+    });
+    const component = new FrontmatterEventsComponent({ app: castTo<App>({ metadataCache, vault: Object.assign(new Events(), { getMarkdownFiles }), workspace: { trigger: vi.fn() } }) });
+    component.load();
+    component.unload();
+    for (const callback of callbacks) {
+      callback();
+    }
+    expect(getMarkdownFiles).not.toHaveBeenCalled();
+  });
 });
+
+function runAtOnce(callback: () => void): void {
+  callback();
+}

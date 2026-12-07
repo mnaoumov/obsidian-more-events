@@ -8,10 +8,6 @@ export const configs: Linter.Config[] = defineEslintConfigs({
     return defineConfig({
       files: context.allFiles(),
       rules: {
-        'typescript-dev-toolkit/no-undefined-return-type': 'error'
-      }
-    }, {
-      rules: {
         'obsidianmd/ui/sentence-case': [
           'error',
           {
