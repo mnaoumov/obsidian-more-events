@@ -4,7 +4,6 @@ import type {
 } from 'obsidian';
 
 import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
-import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 
 import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
 
@@ -23,17 +22,6 @@ export interface TabSwitcherMenuEventsComponentConstructorParams {
    * The Obsidian application instance.
    */
   readonly app: App;
-}
-
-// TODO(T8636): Read `app.mobileNavbar.containerEl` directly once `obsidian-typings` declares it (T8635).
-/**
- * The mobile navigation bar, as far as finding its tab button needs it. `obsidian-typings` declares it empty.
- */
-interface MobileNavbarWithContainer {
-  /**
-   * The navigation bar's own element (`app.js:144891` in 1.15.0).
-   */
-  readonly containerEl: HTMLElement;
 }
 
 /**
@@ -70,7 +58,7 @@ export class TabSwitcherMenuEventsComponent extends ComponentEx implements Defer
    * @returns `true` when the long-press landed on the navigation bar's tab button.
    */
   public announceDeferredMenu(menu: Menu, _mouseEvent: MouseEvent, eventPath: readonly EventTarget[]): boolean {
-    const navbarEl = castTo<MobileNavbarWithContainer | null>(this.app.mobileNavbar)?.containerEl;
+    const navbarEl = this.app.mobileNavbar?.containerEl;
     if (!navbarEl) {
       return false;
     }
