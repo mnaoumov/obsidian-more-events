@@ -5,7 +5,6 @@ import type {
 
 import { forEachWindow } from '@mnaoumov/obsidian-lib/components/all-windows-event-component';
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
-import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { Menu } from 'obsidian';
 
 /**
@@ -81,17 +80,6 @@ export interface PositionedMenuAnnouncer {
    * @returns `true` when the menu was this announcer's, so no other announcer is asked.
    */
   readonly announcePositionedMenu: (menu: MenuOriginal, parentEl: HTMLElement) => boolean;
-}
-
-// TODO(T8634): Read `menu.parentEl` directly once a published `obsidian-typings` release declares `Menu.parentEl`.
-/**
- * A menu, as far as telling a positioned one apart needs it.
- */
-interface MenuWithParentEl {
-  /**
-   * The element `setParentElement` anchored the menu to (`app.js:64493` in 1.15.0), if any.
-   */
-  readonly parentEl?: HTMLElement | null;
 }
 
 /**
@@ -219,7 +207,7 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
   }
 
   private announceAnchoredMenu(menu: MenuOriginal): void {
-    const { parentEl } = castTo<MenuWithParentEl>(menu);
+    const { parentEl } = menu;
     if (parentEl) {
       this.positionedMenuAnnouncers.some((positionedMenuAnnouncer) => positionedMenuAnnouncer.announcePositionedMenu(menu, parentEl));
     }
