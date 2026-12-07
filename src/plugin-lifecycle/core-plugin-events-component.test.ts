@@ -105,6 +105,7 @@ describe('CorePluginEventsComponent', () => {
     vi.clearAllMocks();
     appMock = App.createConfigured__();
     app = appMock.asOriginalType__();
+    appMock.workspace.setLayoutReady__();
 
     /*
      * A real emitter rather than a double: the component registers through `Component.registerEvent`, which

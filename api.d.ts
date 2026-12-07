@@ -1276,8 +1276,9 @@ declare module 'obsidian' {
      * Obsidian in restricted mode.
      *
      * Triggered after the change has happened, so `getEnabledCommunityPluginIds()` already reflects it.
-     * Nothing is triggered for the community plugins that were already loaded when `More Events` loaded —
-     * read those from the API instead.
+     * Nothing is triggered for the community plugins that were already loaded when `More Events` loaded, nor
+     * for any plugin Obsidian loads at startup, before the layout is ready, so what a listener hears never
+     * depends on plugin load order — read those from the API instead.
      *
      * @param name - Should be `'more-events:community-plugin-enabled'` or
      * `'more-events:community-plugin-disabled'`.

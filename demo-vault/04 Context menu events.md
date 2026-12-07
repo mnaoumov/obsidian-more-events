@@ -451,6 +451,7 @@ this.registerEvent(this.app.workspace.on('more-events:receive-text-menu', (menu,
 - **The bookmarks are Obsidian's own objects**, not copies, so the **Bookmarks** core plugin recognizes them if you hand them back to it. Read them; do not write to them.
 - **The history entry is a copy**, a plain title and address, so writing to it changes nothing in Obsidian.
 - **The canvas nodes and connections are copies too**, in the shape the canvas file stores them, so writing to them changes nothing on the canvas.
+- **Listeners run in the order they subscribed, which is plugin load order**, exactly as for Obsidian's own `file-menu`. An item you add with `setSection` sits in a section Obsidian appends the first time it meets it, so two plugins' sections swap places when their load order does. To keep a fixed place, insert your section yourself with `placeMenuSection` from `@mnaoumov/obsidian-lib/menu-section-order` (in the `@mnaoumov/obsidian-lib` releases after 13.1.0), which orders it by a number and your plugin id among the sections other plugins placed the same way.
 
 ## Where they come from
 

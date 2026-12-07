@@ -187,6 +187,17 @@ export abstract class PluginEventsComponentBase extends ComponentEx implements U
     this.enabledPluginNamesById = currentEnabledPluginNamesById;
 
     /*
+     * Startup is the baseline, never a series of transitions. Obsidian loads the enabled community plugins one after
+     * another before the layout is ready, so announcing those loads would tell a listener about exactly the plugins
+     * that happened to load after this one and after the listener itself: plugin load order. Until the layout is
+     * ready the diff is taken silently, and a listener reads the startup state from the API instead.
+     */
+    if (!this.app.workspace.layoutReady) {
+      this.userInitiationByPluginId.clear();
+      return;
+    }
+
+    /*
      * Disabled first, then enabled, so a consumer watching a plugin being replaced — an update, which
      * unloads and reloads it — sees it leave before it comes back rather than the other way round.
      */
