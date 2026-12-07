@@ -63,7 +63,7 @@ The toggle in **Settings -> Community plugins** reaches them through `enablePlug
 
 ## What they deliberately do not promise
 
-- **Nothing fires for the community plugins that were already loaded when `More Events` loaded.** Nothing changed, so nothing is announced. The starting state comes from the API instead — see [03 For plugin developers](<./03 For plugin developers.md>).
+- **Nothing fires for the community plugins that were already loaded when `More Events` loaded, nor for the ones Obsidian loads at startup.** Obsidian loads the enabled plugins one after another before the layout is ready. Announcing those loads would tell a listener about exactly the plugins that loaded after `More Events` and after the listener, which is plugin load order, so startup is the starting state and the first event is the first change after it. The starting state comes from the API instead — see [03 For plugin developers](<./03 For plugin developers.md>).
 - **They arrive in batches.** Obsidian debounces its signal, so several plugins moving at once produce one signal and therefore several events back to back. That is why the plugin diffs rather than trusting the signal to mean one change.
 - **They overlap with `@mnaoumov/obsidian-lib`.** That library broadcasts `obsidian-lib:plugin-loaded` and `obsidian-lib:plugin-unloaded` — but only for plugins built on it, which is a small and particular set. These two events cover **every** community plugin in the vault, including the ones that have never heard of that library. A plugin built on it will raise both, so subscribe to one of the two and not to both.
 

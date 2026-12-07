@@ -29,6 +29,7 @@ import { CommunityPluginEventsComponent } from './community-plugin-events-compon
 const STRICT_PROXY_TARGET_SYMBOL = Symbol.for('strictProxyTarget');
 
 const COMMUNITY_PLUGIN_NAMES_BY_ID: Record<string, string> = {
+  'calendar': 'Calendar',
   'dataview': 'Dataview',
   'more-events': 'More Events',
   'templater': 'Templater'
@@ -56,6 +57,7 @@ describe('CommunityPluginEventsComponent', () => {
     vi.clearAllMocks();
     appMock = App.createConfigured__();
     app = appMock.asOriginalType__();
+    appMock.workspace.setLayoutReady__();
 
     /*
      * `app.plugins.plugins` holds only the plugins that are LOADED — a disabled one is deleted from the
@@ -297,6 +299,46 @@ describe('CommunityPluginEventsComponent', () => {
     expect(announced).toEqual(['disabled:dataview', 'enabled:templater']);
   });
 
+  /*
+   * Obsidian loads the enabled community plugins one after another before the layout is ready, and `changed` fires
+   * between those loads. Announcing them would tell each subscriber about exactly the plugins that loaded after this
+   * plugin and after the subscriber: load order. So startup is the baseline, and every load order gives every
+   * subscriber the same events.
+   */
+  it.each(getPermutations(['more-events', 'subscriber-a', 'subscriber-b', 'templater']))(
+    'should announce the same events to every subscriber whatever the startup load order (%s, %s, %s, %s)',
+    async (...startupLoadOrder) => {
+      appMock.workspace.layoutReady = false;
+      const announcedBySubscriber = new Map<string, string[]>();
+
+      for (const startupPluginId of startupLoadOrder) {
+        if (startupPluginId === 'more-events') {
+          loadComponent();
+        } else if (startupPluginId.startsWith('subscriber-')) {
+          const announced: string[] = [];
+          announcedBySubscriber.set(startupPluginId, announced);
+          app.workspace.on(COMMUNITY_PLUGIN_ENABLED_EVENT_NAME, ({ communityPluginId, isUserInitiated }) => {
+            announced.push(`enabled:${communityPluginId}:${String(isUserInitiated)}`);
+          });
+        } else {
+          await pluginManager.enablePlugin(startupPluginId);
+        }
+
+        pluginsEvents.trigger('changed');
+      }
+
+      appMock.workspace.setLayoutReady__();
+      await pluginManager.enablePlugin('calendar', true);
+      pluginsEvents.trigger('changed');
+
+      expect(Object.fromEntries(announcedBySubscriber)).toEqual({
+        'subscriber-a': ['enabled:calendar:true'],
+        'subscriber-b': ['enabled:calendar:true']
+      });
+      expect(loadedComponents[0]?.isCommunityPluginEnabled('templater')).toBe(true);
+    }
+  );
+
   it('should stop listening once it has unloaded', async () => {
     const component = loadComponent();
     const handler = vi.fn();
@@ -355,6 +397,10 @@ function createCommunityPlugin(communityPluginId: string): CommunityPluginStub {
    * running, while the instance carries the manifest it was constructed with.
    */
   return { manifest: { name: COMMUNITY_PLUGIN_NAMES_BY_ID[communityPluginId] ?? communityPluginId } };
+}
+
+function getPermutations(items: readonly string[]): string[][] {
+  return items.length <= 1 ? [[...items]] : items.flatMap((item, index) => getPermutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]));
 }
 
 function rawTargetOf(strictProxiedObject: object): object {
