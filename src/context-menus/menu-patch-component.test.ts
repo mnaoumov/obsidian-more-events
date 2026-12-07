@@ -44,7 +44,7 @@ interface TestWorkspaceWindow {
   readonly win: Window;
 }
 
-type WindowHandler = (workspaceWindow: TestWorkspaceWindow) => void;
+type WindowHandler = (workspaceWindow: TestWorkspaceWindow, win: Window) => void;
 
 describe('MenuPatchComponent', () => {
   const loadedComponents: MenuPatchComponent[] = [];
@@ -146,17 +146,22 @@ describe('MenuPatchComponent', () => {
     const deferred = createDeferredAnnouncer([], 'deferred', true);
     const existingWindow = createFakeWindow();
     const testApp = createApp([window, existingWindow]);
+    vi.useFakeTimers();
     loadComponent({ deferredMenuAnnouncers: [deferred], menuAnnouncers: [] }, testApp);
+    // Pop-out windows are reached once the layout is ready, which `forEachWindow` waits for on a timer.
+    vi.runAllTimers();
+    vi.useRealTimers();
     const openedWindow = createFakeWindow();
-    testApp.windowHandlers.get('window-open')?.({ win: openedWindow });
+    testApp.windowHandlers.get('window-open')?.({ win: openedWindow }, openedWindow);
 
     showAfterDispatch(existingWindow);
     showAfterDispatch(openedWindow);
     expect(vi.mocked(deferred.announceDeferredMenu).mock.calls.map((call) => call[2])).toEqual([[existingWindow], [openedWindow]]);
 
-    testApp.windowHandlers.get('window-close')?.({ win: openedWindow });
+    testApp.windowHandlers.get('window-close')?.({ win: openedWindow }, openedWindow);
     // A window it never recorded closing is no error.
-    testApp.windowHandlers.get('window-close')?.({ win: createFakeWindow() });
+    const unrecordedWindow = createFakeWindow();
+    testApp.windowHandlers.get('window-close')?.({ win: unrecordedWindow }, unrecordedWindow);
     showAfterDispatch(openedWindow);
     expect(deferred.announceDeferredMenu).toHaveBeenCalledTimes(2);
   });
@@ -310,7 +315,11 @@ function createApp(leafWindows: Window[]): TestApp {
       on: (name: string, handler: WindowHandler): unknown => {
         windowHandlers.set(name, handler);
         return events.on(name, castTo<(...data: unknown[]) => unknown>(handler));
-      }
+      },
+      onLayoutReady: (callback: () => void): void => {
+        callback();
+      },
+      rootSplit: { win: window }
     }
   });
   return { app, windowHandlers };

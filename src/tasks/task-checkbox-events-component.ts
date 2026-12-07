@@ -4,6 +4,7 @@ import type {
   WorkspaceLeaf
 } from 'obsidian';
 
+import { forEachWindow } from '@mnaoumov/obsidian-lib/components/all-windows-event-component';
 import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 
@@ -79,7 +80,6 @@ const CHECKBOX_EVENT_TYPES = ['click', 'input'] as const;
  */
 export class TaskCheckboxEventsComponent extends ComponentEx {
   private readonly app: App;
-  private readonly listenedWindows = new Map<Window, () => void>();
   private readonly snapshots = new WeakMap<Event, CheckboxEventSnapshot>();
 
   /**
@@ -98,20 +98,10 @@ export class TaskCheckboxEventsComponent extends ComponentEx {
   public override onload(): void {
     super.onload();
 
-    this.listenToWindow(window);
-    this.app.workspace.iterateAllLeaves((leaf) => {
-      this.listenToWindow(leaf.getContainer().win);
-    });
-    this.registerEvent(this.app.workspace.on('window-open', (workspaceWindow) => {
-      this.listenToWindow(workspaceWindow.win);
-    }));
-    this.registerEvent(this.app.workspace.on('window-close', (workspaceWindow) => {
-      this.listenedWindows.get(workspaceWindow.win)?.();
-    }));
-    this.register(() => {
-      for (const stopListening of this.listenedWindows.values()) {
-        stopListening();
-      }
+    forEachWindow({
+      app: this.app,
+      callback: (win) => this.listenToWindow(win),
+      component: this
     });
   }
 
@@ -142,11 +132,7 @@ export class TaskCheckboxEventsComponent extends ComponentEx {
     return null;
   }
 
-  private listenToWindow(win: Window): void {
-    if (this.listenedWindows.has(win)) {
-      return;
-    }
-
+  private listenToWindow(win: Window): () => void {
     const takeSnapshot = ($event: Event): void => {
       this.takeSnapshot($event);
     };
@@ -157,13 +143,12 @@ export class TaskCheckboxEventsComponent extends ComponentEx {
       win.addEventListener(eventType, takeSnapshot, { capture: true });
       win.addEventListener(eventType, announceChange);
     }
-    this.listenedWindows.set(win, () => {
+    return () => {
       for (const eventType of CHECKBOX_EVENT_TYPES) {
         win.removeEventListener(eventType, takeSnapshot, { capture: true });
         win.removeEventListener(eventType, announceChange);
       }
-      this.listenedWindows.delete(win);
-    });
+    };
   }
 
   private takeSnapshot($event: Event): void {
