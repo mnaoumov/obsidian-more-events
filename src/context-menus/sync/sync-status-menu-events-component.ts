@@ -28,6 +28,7 @@ export interface SyncStatusMenuEventsComponentConstructorParams {
   readonly app: App;
 }
 
+// TODO(T8634): Read `menu.parentEl` directly once a published `obsidian-typings` release declares `Menu.parentEl`.
 /**
  * A menu, as far as telling the status menu apart needs it.
  */

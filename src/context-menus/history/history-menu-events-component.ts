@@ -1,5 +1,6 @@
 import type {
   App,
+  ItemView,
   Menu
 } from 'obsidian';
 
@@ -19,21 +20,6 @@ export interface HistoryMenuEventsComponentConstructorParams {
    * The Obsidian application instance.
    */
   readonly app: App;
-}
-
-/**
- * A view, as far as telling its history buttons apart needs it.
- */
-interface ViewWithHistoryButtons {
-  /**
-   * The header's back button, which every `ItemView` builds (`app.js:64952` in 1.15.0).
-   */
-  readonly backButtonEl?: HTMLElement;
-
-  /**
-   * The header's forward button, built beside it (`:64955`).
-   */
-  readonly forwardButtonEl?: HTMLElement;
 }
 
 /**
@@ -82,7 +68,7 @@ export class HistoryMenuEventsComponent extends ComponentEx implements MenuAnnou
         return;
       }
 
-      const view = castTo<ViewWithHistoryButtons>(leaf.view);
+      const view = castTo<Partial<ItemView>>(leaf.view);
       let direction: HistoryMenuDirection;
       if (currentTarget === view.backButtonEl) {
         direction = 'back';

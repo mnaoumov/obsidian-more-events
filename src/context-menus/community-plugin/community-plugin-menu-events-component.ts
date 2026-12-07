@@ -4,7 +4,6 @@ import type {
 } from 'obsidian';
 
 import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
-import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 
 import type {
   DeferredMenuAnnouncer,
@@ -31,39 +30,6 @@ export interface CommunityPluginMenuEventsComponentConstructorParams {
    * The Obsidian application instance.
    */
   readonly app: App;
-}
-
-/**
- * The Settings modal, as far as finding its **Community plugins** tab needs it.
- */
-interface AppSetting {
-  /**
-   * Obsidian's own settings tabs, built when the modal is (`app.js:226609`).
-   */
-  readonly settingTabs: readonly SettingTabEntry[];
-}
-
-/**
- * The app, as far as telling a community plugin's row menu apart needs it.
- */
-interface AppWithSetting {
-  readonly plugins: CommunityPlugins;
-  readonly setting?: AppSetting;
-}
-
-/**
- * The community plugin manager, as far as knowing which plugins are installed needs it.
- */
-interface CommunityPlugins {
-  readonly manifests: Readonly<Record<string, unknown>>;
-}
-
-/**
- * One settings tab.
- */
-interface SettingTabEntry {
-  readonly containerEl: HTMLElement;
-  readonly id: string;
 }
 
 /**
@@ -118,15 +84,14 @@ export class CommunityPluginMenuEventsComponent extends ComponentEx implements D
   }
 
   private announceRowMenu(menu: Menu, findRowEl: (tabEl: HTMLElement, rowEls: HTMLElement[]) => HTMLElement | null): boolean {
-    const app = castTo<AppWithSetting>(this.app);
-    const tab = app.setting?.settingTabs.find((settingTab) => settingTab.id === COMMUNITY_PLUGINS_SETTING_TAB_ID);
+    const tab = this.app.setting.settingTabs.find((settingTab) => settingTab.id === COMMUNITY_PLUGINS_SETTING_TAB_ID);
     if (!tab) {
       return false;
     }
 
     const rowEl = findRowEl(tab.containerEl, [...tab.containerEl.querySelectorAll<HTMLElement>(COMMUNITY_PLUGIN_ROW_SELECTOR)]);
     const communityPluginId = rowEl?.dataset['pluginId'];
-    if (!communityPluginId || !Object.hasOwn(app.plugins.manifests, communityPluginId)) {
+    if (!communityPluginId || !Object.hasOwn(this.app.plugins.manifests, communityPluginId)) {
       return false;
     }
 
