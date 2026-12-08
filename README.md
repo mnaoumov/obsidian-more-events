@@ -2,54 +2,81 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mnaoumov) [![GitHub release](https://img.shields.io/github/v/release/mnaoumov/obsidian-more-events)](https://github.com/mnaoumov/obsidian-more-events/releases) [![Obsidian downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&query=%24%5B%27more-events%27%5D.downloads&label=Obsidian%20downloads)](https://community.obsidian.md/plugins/more-events) [![Minimum Obsidian version](https://img.shields.io/github/manifest-json/minAppVersion/mnaoumov/obsidian-more-events?label=Obsidian)](https://github.com/mnaoumov/obsidian-more-events/blob/main/manifest.json) [![Coverage: 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/mnaoumov/obsidian-more-events)
 
-**A home for the events [Obsidian](https://obsidian.md/) does not publish.** `More Events` publishes them on `app.workspace`, named, typed and per subject, so any plugin can subscribe with no dependency beyond `obsidian` itself.
-
-Without it, a plugin that needs such an event reads undocumented internals or patches a shared prototype, and two plugins doing that in one vault means two patches on one prototype. This plugin patches once, for everybody. The first set of events is plugin lifecycle, the second is context menus, and more sets follow under the same contract. It has no user interface: the screenshots show another plugin reacting to its events.
+Publishes the events [Obsidian](https://obsidian.md/) does not, named and typed on `app.workspace`, so any plugin can subscribe with no dependency beyond `obsidian`.
 
 <!-- markdownlint-disable MD033 -->
 
-<a href="https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/images/screenshots/screenshot-desktop-1.png"><img src="images/screenshots/screenshot-desktop-1.png" alt="Canvas enabled in Settings — a listening plugin is told" width="600"></a>
-
-<details>
-<summary>More screenshots</summary>
-
-<div>
-<a href="https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/images/screenshots/screenshot-desktop-2.png"><img src="images/screenshots/screenshot-desktop-2.png" alt="Any community plugin too, named the moment it loads" width="600"></a>
-<a href="https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/images/screenshots/screenshot-mobile-1.png"><img src="images/screenshots/screenshot-mobile-1.png" alt="Canvas enabled in Settings — a listening plugin is told" width="270"></a>
-<a href="https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/images/screenshots/screenshot-mobile-2.png"><img src="images/screenshots/screenshot-mobile-2.png" alt="Any community plugin too, named the moment it loads" width="270"></a>
-</div>
-
-</details>
+<a href="https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/images/films/toggle-core-plugin.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/mnaoumov/obsidian-more-events/HEAD/images/films/toggle-core-plugin.png"><img src="images/films/toggle-core-plugin.gif" alt="In Settings -> Core plugins, Canvas is turned off and back on, and a listening plugin shows a notice each time: Disabled by the user, then Enabled by the user" width="600"></picture></a>
 
 <!-- markdownlint-enable MD033 -->
 
-## Demo vault
+- Plugin lifecycle events: a core or community plugin enabled, disabled or uninstalled, and whether a person did it.
+- Context menu events for the menus Obsidian raises none for, so another plugin can add its items.
+- File, canvas, task, command, workspace, Sync and mobile keyboard events.
+- One patch per vault, installed by this plugin, instead of one per plugin that needs the event.
+- A typed contract, `api.d.ts`, that a plugin copies, with no package to install.
 
-**The documentation is a demo vault.** Its notes explain what the events are and when they fire, with buttons that subscribe to them live so you can toggle a plugin in Settings and watch them arrive.
+## Quick start
 
-**[Start reading here](<./demo-vault/00 Start.md>)** — it is plain markdown, so it works on `GitHub` with nothing installed.
+1. Install the plugin from [the official Community Plugins repository](https://community.obsidian.md/plugins/more-events) and enable it.
+2. In your own plugin, subscribe to an event, for example `this.registerEvent(this.app.workspace.on('more-events:core-plugin-enabled', ...))`.
+3. Copy [`api.d.ts`](https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/api.d.ts) into your project for the event names and payload types.
 
-A copy of the vault ships with every release. You can access it via any of the following:
+The documentation is an interactive demo vault, with buttons that subscribe to the events live. You can open it by:
 
-1. Running the `More Events: Open demo vault` command, on desktop. The command is not available on mobile, so use the next option there.
-2. Downloading `more-events-demo-vault.zip` from the [Releases](https://github.com/mnaoumov/obsidian-more-events/releases). It unzips into a single `more-events-demo-vault-<version>` folder.
-3. Browsing its source in [`demo-vault/`](./demo-vault/README.md) in this repository.
+1. [Browsing it online](https://mnaoumov.dev/obsidian-more-events/), with nothing installed.
+2. Running the `More Events: Open demo vault` command, on desktop.
+3. Downloading `more-events-demo-vault.zip` from the [Releases](https://github.com/mnaoumov/obsidian-more-events/releases).
 
-## What it does
+## Feature tour
 
-Every event fires on `app.workspace`.
+### Plugin lifecycle
 
-1. **Plugin lifecycle events**, for example `more-events:core-plugin-enabled`: see [01 Core plugin events](<./demo-vault/01 Core plugin events.md>) and [02 Community plugin events](<./demo-vault/02 Community plugin events.md>).
-2. **Context menu events**, for example `more-events:all-properties-menu`, so listeners can add items before a menu opens: see [04 Context menu events](<./demo-vault/04 Context menu events.md>).
-3. **File events**, for example `more-events:new-file-ready`, which fires once a new file holds its content, even when `obsidian://new` writes it after creating it: see [06 File events](<./demo-vault/06 File events.md>).
-4. **Canvas events**, for example `more-events:canvas-selection-changed`, and a hook to add a button to the toolbar above a canvas selection: see [07 Canvas events](<./demo-vault/07 Canvas events.md>).
-5. **Task events**: `more-events:task-checkbox-clicked`, which fires after a task's checkbox was clicked and Obsidian toggled the task, in Reading view as well as in Live Preview: see [08 Task events](<./demo-vault/08 Task events.md>).
-6. **Command events**, for example `more-events:command-executed`, after Obsidian dispatches a command: see [09 Command events](<./demo-vault/09 Command events.md>).
-7. **Workspace events**, for example `more-events:leaf-closed`, plus Reading-mode and preview completion signals: see [10 Workspace events](<./demo-vault/10 Workspace events.md>) and [11 Index readiness](<./demo-vault/11 Index readiness.md>).
+A listener is told when a core or community plugin is enabled, disabled or uninstalled, with its id, its name and whether a person toggled it in Settings. Plugins loaded while Obsidian starts are the baseline, so the events do not depend on load order.
 
-8. **Configuration events**, for example `more-events:config-changed`, naming the native vault configuration key: see [12 Configuration events](<./demo-vault/12 Configuration events.md>).
-9. **Sync events**: `more-events:sync-status-changed`, for example `syncing` to `synced` when the vault goes idle: see [13 Sync events](<./demo-vault/13 Sync events.md>).
-10. **Mobile keyboard events**, for example `more-events:mobile-keyboard-shown` with the keyboard's height, once the on-screen keyboard is up: see [14 Mobile keyboard events](<./demo-vault/14 Mobile keyboard events.md>).
+<!-- markdownlint-disable MD033 -->
+
+<a href="https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/images/screenshots/screenshot-desktop-2.png"><img src="images/screenshots/screenshot-desktop-2.png" alt="Any community plugin too, named the moment it loads" width="600"></a>
+
+<!-- markdownlint-enable MD033 -->
+
+More: [Core plugin events](https://mnaoumov.dev/obsidian-more-events/guides/core-plugin-events/), [Community plugin events](https://mnaoumov.dev/obsidian-more-events/guides/community-plugin-events/)
+
+### Context menus
+
+Most of Obsidian's context menus raise no event, so a plugin cannot add an item to them. `More Events` announces them, from the Bookmarks view and the ribbon to PDF pages, table cells and Bases columns, before the menu opens, and relays the ones Obsidian raises but does not document.
+
+More: [Context menu events](https://mnaoumov.dev/obsidian-more-events/guides/context-menu-events/)
+
+### Files and commands
+
+A new file is announced once it holds its content, even when `obsidian://new` writes it after creating it. Saves, property changes and every command Obsidian dispatches are announced too.
+
+More: [File events](https://mnaoumov.dev/obsidian-more-events/guides/file-events/), [Command events](https://mnaoumov.dev/obsidian-more-events/guides/command-events/)
+
+### Canvas
+
+Selection, content, read-only and card editing changes, the viewport, a card rendered, and a hook to add a button to the toolbar above a selection.
+
+More: [Canvas events](https://mnaoumov.dev/obsidian-more-events/guides/canvas-events/)
+
+### Workspace, tasks and more
+
+A tab closed, a view shown or hidden, a note switched between reading and editing, a Reading view finished rendering, the metadata index ready, a task checkbox clicked, a vault setting changed, a link about to open, the Sync state and the mobile keyboard.
+
+More: [Workspace events](https://mnaoumov.dev/obsidian-more-events/guides/workspace-events/), [Task events](https://mnaoumov.dev/obsidian-more-events/guides/task-events/), [Sync events](https://mnaoumov.dev/obsidian-more-events/guides/sync-events/), [Mobile keyboard events](https://mnaoumov.dev/obsidian-more-events/guides/mobile-keyboard-events/)
+
+## Documentation
+
+- [Documentation](https://mnaoumov.dev/obsidian-more-events/): the demo vault as a website, one guide per set of events.
+- [For plugin developers](https://mnaoumov.dev/obsidian-more-events/guides/for-plugin-developers/): subscribing, the registry API and its version range.
+- [Why it patches](https://mnaoumov.dev/obsidian-more-events/guides/why-it-patches/): why one shared patch beats one per plugin, and how menus are told apart.
+- [Index readiness](https://mnaoumov.dev/obsidian-more-events/guides/index-readiness/) and [Configuration events](https://mnaoumov.dev/obsidian-more-events/guides/configuration-events/): the remaining sets.
+- [API reference](https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/docs/api.md): the events and the API declared in `api.d.ts`, and the copyable contract in `api-contract.ts`.
+- [Debugging](https://mnaoumov.dev/obsidian-lib/guides/debugging/): debug messages for this plugin (id: `more-events`) are hidden by default.
+- [Changelog](https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/CHANGELOG.md)
+- [Contributing](https://github.com/mnaoumov/obsidian-more-events/blob/HEAD/CONTRIBUTING.md)
+- [Beta versions](https://github.com/mnaoumov/obsidian-more-events/releases): install the latest beta with [BRAT](https://community.obsidian.md/plugins/obsidian42-brat), by clicking [Install via BRAT](https://intradeus.github.io/http-protocol-redirector?r=obsidian://brat?plugin=https://github.com/mnaoumov/obsidian-more-events).
 
 ## See also
 
@@ -61,88 +88,6 @@ Every event fires on `app.workspace`.
 | [`Vault Automation`](https://github.com/EugeneChan00/obsidian-vault-automation) | Frontmatter-change and path events filtered by folder, key or value; note, property, canvas and window actions for adapter plugins | Overlaps `Vault Automation`'s frontmatter events; adds: every other event set, and a typed contract a plugin can copy; omits: actions, filters and adapters |
 
 Last searched for similar plugins on 2026-11-23.
-
-## For plugin developers
-
-The events and the API are declared in [`api.d.ts`](./api.d.ts), which imports nothing but `obsidian`. The events need no API handle: copy the declarations into your project, or hardcode the names, and subscribe:
-
-```ts
-this.registerEvent(
-  this.app.workspace.on('more-events:core-plugin-enabled', ({ corePluginId, corePluginName, isUserInitiated }) => {
-    if (isUserInitiated) {
-      console.log(`${corePluginName} (${corePluginId}) is back, because someone turned it back on`);
-    }
-  })
-);
-
-this.registerEvent(
-  this.app.workspace.on('more-events:bookmarks-menu', (menu, bookmarks) => {
-    menu.addItem((item) => {
-      item.setTitle(`Log ${bookmarks.length} bookmark(s)`).onClick(() => {
-        console.log(bookmarks.map((bookmark) => bookmark.path ?? bookmark.title));
-      });
-    });
-  })
-);
-```
-
-For the current state, and to know whether `More Events` is installed at all, take the API through the registry. The contract is **`1.15.0`** and moves independently of the plugin's own version, so ask for a range.
-
-Beside `api.d.ts`, [`api-contract.ts`](./api-contract.ts) holds the API's contract, `MORE_EVENTS_API_CONTRACT`: for every method, a schema over its arguments and a schema over what it returns. Copy it next to `api.d.ts` and pass it as the `contract`, so both sides check the same definition. It imports from one package besides `./api.d.ts`, [`@mnaoumov/typescript-lib`](https://www.npmjs.com/package/@mnaoumov/typescript-lib) (`1.3.0` or later). More in [03 For plugin developers](<./demo-vault/03 For plugin developers.md>).
-
-```ts
-import { watchPluginApi } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
-
-import type { MoreEventsApi } from './api.d.ts';
-
-import { MORE_EVENTS_API_CONTRACT } from './api-contract.ts';
-
-const moreEventsApiRef = watchPluginApi<MoreEventsApi>({
-  apiVersionRange: '^1',
-  app: this.app,
-  component: this,
-  contract: MORE_EVENTS_API_CONTRACT,
-  pluginId: 'more-events'
-});
-
-// `value` is always current and never stale: it is `null` while `More Events` is not loaded, and becomes
-// non-`null` on its own when it is.
-const moreEventsApi = moreEventsApiRef.value;
-if (moreEventsApi) {
-  console.log(moreEventsApi.getEnabledCorePluginIds());
-  console.log(moreEventsApi.isCorePluginEnabled('backlink'));
-  console.log(moreEventsApi.getEnabledCommunityPluginIds());
-  console.log(moreEventsApi.isCommunityPluginEnabled('dataview'));
-}
-```
-
-If you would rather not depend on [`@mnaoumov/obsidian-lib`](https://www.npmjs.com/package/@mnaoumov/obsidian-lib) for that, the registry is a documented wire protocol you can read directly — see [Cross-plugin APIs](https://mnaoumov.dev/obsidian-lib/guides/cross-plugin-apis/).
-
-## Installation
-
-The plugin is available in [the official Community Plugins repository](https://community.obsidian.md/plugins/more-events).
-
-### Beta versions
-
-To install the latest beta release of this plugin (regardless if it is available in [the official Community Plugins repository](https://community.obsidian.md) or not), follow these steps:
-
-1. Ensure you have the [BRAT plugin](https://community.obsidian.md/plugins/obsidian42-brat) installed and enabled.
-2. Click [Install via BRAT](https://intradeus.github.io/http-protocol-redirector?r=obsidian://brat?plugin=https://github.com/mnaoumov/obsidian-more-events).
-3. An Obsidian pop-up window should appear. In the window, click the `Add plugin` button once and wait a few seconds for the plugin to install.
-
-## Debugging
-
-By default, debug messages for this plugin (id: `more-events`) are hidden.
-
-If you need to enable them, refer to the [documentation](https://mnaoumov.dev/obsidian-lib/guides/debugging/).
-
-## Changelog
-
-All notable changes to this project will be documented in the [CHANGELOG](./CHANGELOG.md).
-
-## Contributing
-
-Contributions are welcome — see [CONTRIBUTING](./CONTRIBUTING.md) to get set up.
 
 ## Support
 
