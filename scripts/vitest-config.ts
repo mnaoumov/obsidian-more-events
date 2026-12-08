@@ -10,10 +10,18 @@ import { defineObsidianPluginVitestConfig } from '@mnaoumov/obsidian-dev-toolkit
  * NONE of the standard project globs. That keeps them out of `npm run test:integration` entirely —
  * capturing is an explicit operation (`npm run capture:screenshots`), not something every test run does.
  * Folding them into the standard projects would rewrite the PNGs on every run and dirty the tree
- * mid-release.
+ * mid-release. The desktop glob names its FILE, because the README film shares the suffix.
  */
-const DESKTOP_CAPTURE_TEST_FILES = 'src/**/*.desktop-capture.integration.test.ts';
+const DESKTOP_CAPTURE_TEST_FILES = 'src/**/screenshots.desktop-capture.integration.test.ts';
 const ANDROID_CAPTURE_TEST_FILES = 'src/**/*.android-capture.integration.test.ts';
+
+/**
+ * The README's demo film, which writes PNG frames into `demo-films/` for `encode-demo-films`
+ * (`npm run capture:films`). It shares the `*.desktop-capture.` suffix with the desktop listing shots, so each of
+ * the two desktop capture projects names its FILE: refreshing the screenshots must not re-record the film, and the
+ * other way round.
+ */
+const FILMS_CAPTURE_DESKTOP_TEST_FILES = 'src/**/toggle-core-plugin.desktop-capture.integration.test.ts';
 
 /**
  * The AVD the mobile shots are taken on: 900x1600 at density 320, exactly the size the community store
@@ -77,6 +85,13 @@ export const config = defineObsidianPluginVitestConfig({
           ...context.desktop,
           include: [DESKTOP_CAPTURE_TEST_FILES],
           name: 'capture-screenshots:desktop'
+        }
+      },
+      {
+        test: {
+          ...context.desktop,
+          include: [FILMS_CAPTURE_DESKTOP_TEST_FILES],
+          name: 'capture-films:desktop'
         }
       },
       {
