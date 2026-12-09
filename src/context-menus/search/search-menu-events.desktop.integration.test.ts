@@ -69,7 +69,7 @@ async function openResultsMenu(): Promise<MenuRecord> {
       SEARCH_QUERY: searchQuery,
       SEARCH_RESULTS_MENU_EVENT_NAME: searchResultsMenuEventName
     }): Promise<MenuRecord> {
-      const { clickMouse, waitUntil } = lib;
+      const { clickMouse, loadLeafOfType, waitUntil } = lib;
       const WAIT_TIMEOUT_IN_MS = 8000;
       const ADDED_ITEM_TITLE = 'Added by a listener';
       const NOTE_PATH = 'search-menu-events.md';
@@ -96,7 +96,7 @@ async function openResultsMenu(): Promise<MenuRecord> {
         }
         searchPlugin.openGlobalSearch(searchQuery);
 
-        const searchLeaf = app.workspace.getLeavesOfType('search')[0];
+        const searchLeaf = await loadLeafOfType(app, 'search');
         if (!searchLeaf) {
           throw new Error('No Search view');
         }
