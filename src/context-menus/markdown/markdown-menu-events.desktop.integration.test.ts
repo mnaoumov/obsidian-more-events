@@ -107,7 +107,7 @@ async function openMenu(menuKind: MenuKind): Promise<MenuRecord> {
       MENU_KIND: kind,
       NOTE_CONTENT: noteContent
     }): Promise<MenuRecord> {
-      const { clickMouse, waitUntil } = lib;
+      const { clickMouse, useVaultConfig, waitUntil } = lib;
       const WAIT_TIMEOUT_IN_MS = 8000;
       const ADDED_ITEM_TITLE = 'Added by a listener';
       const NOTE_PATH = 'markdown-menu-events.md';
@@ -140,11 +140,10 @@ async function openMenu(menuKind: MenuKind): Promise<MenuRecord> {
        * The Properties heading needs neither.
        */
       const isViewport = kind !== 'properties';
-      const wasReadableLineLength = app.vault.getConfig('readableLineLength');
       const wasLeftSplitCollapsed = app.workspace.leftSplit.collapsed;
       const wasRightSplitCollapsed = app.workspace.rightSplit.collapsed;
+      const vaultConfigOverride = isViewport ? await useVaultConfig({ values: { readableLineLength: true } }) : null;
       if (isViewport) {
-        app.vault.setConfig('readableLineLength', true);
         app.workspace.leftSplit.collapse();
         app.workspace.rightSplit.collapse();
       }
@@ -231,7 +230,7 @@ async function openMenu(menuKind: MenuKind): Promise<MenuRecord> {
         leaf.detach();
         await app.fileManager.trashFile(file);
         if (isViewport) {
-          app.vault.setConfig('readableLineLength', wasReadableLineLength);
+          await vaultConfigOverride?.restore();
           if (!wasLeftSplitCollapsed) {
             app.workspace.leftSplit.expand();
           }

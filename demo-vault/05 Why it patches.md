@@ -32,7 +32,7 @@ The menus Obsidian already raises an undocumented event for are relayed, with no
 
 The command manager's `executeCommand` is the shared path for keyboard, palette and programmatic dispatch. It raises no event and drops asynchronous callback promises. One patch announces its successful synchronous return without invoking the callback again or changing that return value. See [09 Command events](<./09 Command events.md>).
 
-Frontmatter needs no patch: `metadataCache.changed` already announces indexing. Keeping independent snapshots supplies the old values and changed keys that the native event does not carry.
+Property changes need no patch: `metadataCache.changed` already announces indexing. Keeping independent snapshots supplies the old values and changed keys that the native event does not carry.
 
 ## Workspace transitions and preview completion
 

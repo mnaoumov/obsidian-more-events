@@ -16,7 +16,7 @@ this.registerEvent(app.workspace.on('more-events:index-ready', () => {
 }));
 ```
 
-Further edits are indexed normally and do not repeat this event. It does not mean that the vault will stay unchanged, and it does not reconstruct files changed while Obsidian was closed. That would require a separately persisted baseline. [Frontmatter changes](<./06 File events.md>) report indexed changes observed while the plugin is running.
+Further edits are indexed normally and do not repeat this event. It does not mean that the vault will stay unchanged, and it does not reconstruct files changed while Obsidian was closed. That would require a separately persisted baseline. [Property changes](<./06 File events.md>) report indexed changes observed while the plugin is running.
 
 ## Watch it arrive
 

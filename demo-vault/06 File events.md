@@ -9,19 +9,19 @@ Obsidian fires `create` when a file is created, but it does not promise the file
 | `more-events:frontmatter-changed` | indexed YAML properties differ from the previous snapshot | `file, change` |
 | `more-events:new-file-ready` | a newly created file holds its initial content | `file` |
 
-## Saves and frontmatter
+## Saves and properties
 
 The save pair covers text writes through `vault.modify`: manual saves, autosaves, saves when closing a text view, and writes by other plugins through that API. `change.content` is the exact text supplied to `vault.modify`. Clean text-view save requests are silent because Obsidian writes nothing. An explicit `vault.modify` call is announced even if its text is unchanged. A failed write has a before event and no after event. Unloading the plugin during a write suppresses its after event.
 
-The events carry the file rather than guessing which of its open views caused a write. These are synchronous observations, not cancellable or awaitable transformation hooks; changing the payload does not change the write. The before event runs after the caller captured its text. Metadata indexing may finish after the after event. Disk changes and other write APIs (`vault.process`, `vault.append`, binary operations and direct adapter writes) are outside this pair; they still produce frontmatter diffs when indexed.
+The events carry the file rather than guessing which of its open views caused a write. These are synchronous observations, not cancellable or awaitable transformation hooks; changing the payload does not change the write. The before event runs after the caller captured its text. Metadata indexing may finish after the after event. Disk changes and other write APIs (`vault.process`, `vault.append`, binary operations and direct adapter writes) are outside this pair; they still produce property diffs when indexed.
 
-The frontmatter event carries `{ oldValues, newValues, changedKeys }`: independently copied indexed YAML properties and alphabetically sorted top-level keys that were added, removed or changed. Nested changes name their top-level property. Initial indexing establishes a baseline silently; body edits, YAML formatting and key reordering are silent. Removing the YAML produces an empty `newValues`. Renames retain the baseline and deletions drop it. Obsidian's deprecated `position` bookkeeping is excluded. Changes coalesced by Obsidian's indexer produce one diff between the snapshots it actually indexed.
+The property change event, `more-events:frontmatter-changed`, carries `{ oldValues, newValues, changedKeys }`: independently copied indexed YAML properties and alphabetically sorted top-level keys that were added, removed or changed. Nested changes name their top-level property. Initial indexing establishes a baseline silently; body edits, YAML formatting and key reordering are silent. Removing the YAML produces an empty `newValues`. Renames retain the baseline and deletions drop it. Obsidian's deprecated `position` bookkeeping is excluded. Changes coalesced by Obsidian's indexer produce one diff between the snapshots it actually indexed.
 
 Start listening, then edit a note and save it manually or let autosave run. Change a property to see its old and new values in a notice:
 
 ```code-button
 ---
-caption: Listen for saves and frontmatter
+caption: Listen for saves and property changes
 ---
 require('/demoSetup.ts').startListeningToFileChanges(app);
 ```
