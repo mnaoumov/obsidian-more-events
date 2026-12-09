@@ -23,7 +23,9 @@ describe('Configuration events', () => {
           }
         });
         try {
+          // eslint-disable-next-line obsidian-dev-toolkit/no-bare-vault-set-config -- The native setter and the external app.json reload are what this suite tests, so no override may hold reloads off.
           app.vault.setConfig('readableLineLength', !isPrevious);
+          // eslint-disable-next-line obsidian-dev-toolkit/no-bare-vault-set-config -- The native setter and the external app.json reload are what this suite tests, so no override may hold reloads off.
           app.vault.setConfig('readableLineLength', !isPrevious);
           const synchronous = [...calls];
           app.vault.requestSaveConfig.cancel();
@@ -32,6 +34,7 @@ describe('Configuration events', () => {
           return { calls, previous: isPrevious, synchronous };
         } finally {
           app.workspace.offref(ref);
+          // eslint-disable-next-line obsidian-dev-toolkit/no-bare-vault-set-config -- The native setter and the external app.json reload are what this suite tests, so no override may hold reloads off.
           app.vault.setConfig('readableLineLength', isPrevious);
         }
       },

@@ -1,3 +1,4 @@
+import type { PdfView } from '@obsidian-typings/obsidian-public-latest';
 import type {
   App,
   Menu,
@@ -183,31 +184,6 @@ interface PdfViewerContainer {
   readonly child: null | PdfViewerChild;
 }
 
-/**
- * The PDF view, as far as this demo needs it to open its sidebar. No typings describe it.
- */
-interface PdfViewWithSidebar {
-  readonly viewer?: PdfViewerContainer;
-}
-
-/**
- * The **Web viewer**'s history store, as far as this demo needs it. No typings describe it.
- */
-interface WebViewerHistoryDatabase {
-  readonly addHistoryItem: (url: string, title: string) => Promise<void>;
-  // The IndexedDB connection, `null` until the plugin has opened it, which it starts on enable without waiting.
-  // eslint-disable-next-line unicorn/name-replacements -- Mirrors the Web viewer plugin's own field name.
-  readonly db: unknown;
-  readonly getHistoryItems: () => Promise<unknown[]>;
-}
-
-/**
- * The **Web viewer** core plugin's instance, as far as this demo needs it.
- */
-interface WebViewerPluginInstance {
-  // eslint-disable-next-line unicorn/name-replacements -- Mirrors the Web viewer plugin's own field name.
-  readonly db: WebViewerHistoryDatabase;
-}
 
 /**
  * Opens the demo base in a new tab, turning the **Bases** core plugin on first if it is off, so there is a table
@@ -289,7 +265,7 @@ export async function openDemoPdf(app: App): Promise<void> {
 
   // The viewer loads the document after the view is shown, and the sidebar can only be opened once it has.
   for (let waited = 0; waited < PDF_SIDEBAR_WAIT_IN_MILLISECONDS; waited += PDF_SIDEBAR_POLL_IN_MILLISECONDS) {
-    const pdfSidebar = castTo<PdfViewWithSidebar>(leaf.view).viewer?.child?.pdfViewer?.pdfSidebar;
+    const pdfSidebar = castTo<PdfViewerContainer | undefined>(castTo<PdfView>(leaf.view).viewer)?.child?.pdfViewer?.pdfSidebar;
     if (pdfSidebar?.isOpen) {
       return;
     }
@@ -324,8 +300,9 @@ export async function showAllPropertiesAndHistoryViews(app: App): Promise<void> 
     new Notice(createPluginNameFragment('', 'Web viewer', ' was off, so it was turned on to show its history.'));
   }
 
-  const { db: historyDatabase } = castTo<WebViewerPluginInstance>(webViewerCorePlugin.instance);
-  for (let waited = 0; historyDatabase.db === null && waited < HISTORY_STORE_WAIT_IN_MILLISECONDS; waited += HISTORY_STORE_POLL_IN_MILLISECONDS) {
+  const { db: historyDatabase } = webViewerCorePlugin.instance;
+  // The IndexedDB connection is `null` until the plugin has opened it, which it starts on enable without waiting.
+  for (let waited = 0; castTo<IDBDatabase | null>(historyDatabase.db) === null && waited < HISTORY_STORE_WAIT_IN_MILLISECONDS; waited += HISTORY_STORE_POLL_IN_MILLISECONDS) {
     await sleep(HISTORY_STORE_POLL_IN_MILLISECONDS);
   }
   const historyItems = await historyDatabase.getHistoryItems();
@@ -1819,7 +1796,7 @@ export function startListeningToFileChanges(app: App): void {
   listener.registerEvent(app.workspace.on('more-events:frontmatter-changed', (file, change) => {
     new Notice(`${file.path}: ${JSON.stringify(change)}`);
   }));
-  new Notice('Listening for saves and frontmatter changes');
+  new Notice('Listening for saves and property changes');
 }
 
 /**
