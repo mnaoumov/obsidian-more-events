@@ -76,7 +76,7 @@
     "@astrojs/starlight": "^0.43.2",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.13",
-    "@mnaoumov/obsidian-dev-toolkit": "^15.2.0",
+    "@mnaoumov/obsidian-dev-toolkit": "^15.4.0",
     "@mnaoumov/typescript-dev-toolkit": "^14.1.2",
     "@obsidian-typings/obsidian-public-latest": "^6.66.0",
     "@resvg/resvg-js": "^2.6.2",
