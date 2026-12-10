@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 1.7.1
+
+This release has 2 fixes and 6 documentation changes. 10 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Fixed
+
+- take the frontmatter baseline only once the metadata cache is ready
+- **plugin-lifecycle:** take startup as the baseline, not as plugin load order
+
+### Documentation
+
+- rewrite the README to the four-audience skeleton
+- record the demo film and move the developer guide
+- build the documentation site from the demo vault
+- **agents:** name the `Backlink Cache` successor in the patch notes
+- keep tab menu items out of the command-name rule
+- record the 1.7.0 release in AGENTS.md
+
 ## 1.7.0
 
 This release has 2 new features, 3 fixes and 10 documentation changes. 9 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
