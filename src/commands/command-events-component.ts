@@ -2,7 +2,15 @@ import type { App } from 'obsidian';
 
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
 
-import { COMMAND_EXECUTED_EVENT_NAME } from '../api/more-events-api.ts';
+import type {
+  Cancellation,
+  ExecutedCommand
+} from '../../api.d.ts';
+
+import {
+  COMMAND_EXECUTED_EVENT_NAME,
+  COMMAND_EXECUTING_EVENT_NAME
+} from '../api/more-events-api.ts';
 
 /**
 Parameters for the command announcer.
@@ -15,7 +23,8 @@ export interface CommandEventsComponentConstructorParams {
 }
 
 /**
-Announces successful synchronous command dispatch, not asynchronous callback completion.
+Announces command dispatch before the callback runs, with the chance to cancel it, and after a successful
+synchronous dispatch, not asynchronous callback completion.
 */
 export class CommandEventsComponent extends MonkeyAroundComponent {
   private readonly app: App;
@@ -41,6 +50,9 @@ export class CommandEventsComponent extends MonkeyAroundComponent {
       methodName: 'executeCommand',
       patchHandler: ({ fallback, originalArguments: [command] }) => {
         const { id, name } = command;
+        if (this.isCancelled({ id, name })) {
+          return false;
+        }
         const isResult = fallback();
         if (isResult) {
           this.app.workspace.trigger(COMMAND_EXECUTED_EVENT_NAME, { id, name });
@@ -48,5 +60,26 @@ export class CommandEventsComponent extends MonkeyAroundComponent {
         return isResult;
       }
     });
+  }
+
+  private isCancelled(command: ExecutedCommand): boolean {
+    let isCancelled = false;
+    let isDispatching = true;
+    const cancellation: Cancellation = {
+      cancel(): void {
+        if (isDispatching) {
+          isCancelled = true;
+        }
+      },
+      get isCancelled(): boolean {
+        return isCancelled;
+      }
+    };
+    try {
+      this.app.workspace.trigger(COMMAND_EXECUTING_EVENT_NAME, { ...command }, cancellation);
+    } finally {
+      isDispatching = false;
+    }
+    return isCancelled;
   }
 }

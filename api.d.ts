@@ -1695,7 +1695,7 @@ export interface FileSaveChange {
   readonly content: string;
 }
 
-/** The command accepted by Obsidian's synchronous dispatcher. */
+/** The command handed to Obsidian's synchronous dispatcher. */
 export interface ExecutedCommand {
   /** The globally qualified command id. */
   readonly id: string;
@@ -1719,6 +1719,24 @@ export type BeforeSaveEventName = 'more-events:before-save';
 export type AfterSaveEventName = 'more-events:after-save';
 /** After synchronous command dispatch returns successfully. */
 export type CommandExecutedEventName = 'more-events:command-executed';
+/** Before synchronous command dispatch runs a command's callback; cancellable. @since 1.18.0 */
+export type CommandExecutingEventName = 'more-events:command-executing';
+
+/**
+ * The last argument of every cancellable `more-events:*` before-event. One fresh object per dispatch.
+ *
+ * Every listener runs, in registration order, whether or not an earlier one cancelled; a listener that
+ * should defer to an earlier veto reads `isCancelled`. A cancel cannot be taken back. Only a call made
+ * while the event is being dispatched counts: the action is decided as soon as the last listener returns,
+ * so calling `cancel()` later, for example after an `await`, changes nothing.
+ * @since 1.18.0
+ */
+export interface Cancellation {
+  /** Whether a listener has already called `cancel()` during this dispatch. */
+  readonly isCancelled: boolean;
+  /** Asks that the action not run. */
+  cancel(): void;
+}
 /** After already-indexed frontmatter changes. */
 export type FrontmatterChangedEventName = 'more-events:frontmatter-changed';
 
@@ -1759,6 +1777,22 @@ declare module 'obsidian' {
      */
     // eslint-disable-next-line @typescript-eslint/method-signature-style -- Augments an existing overload set.
     on(name: CommandExecutedEventName, callback: (command: ExecutedCommand) => unknown, context?: unknown): EventRef;
+    /**
+     * Before Obsidian's synchronous command dispatcher runs a command, with the chance to stop it. Includes
+     * keyboard, palette and executeCommandById calls. A listener that calls `cancellation.cancel()` stops the
+     * callback from running; the dispatch then reports failure (`executeCommandById` returns `false`, and a
+     * hotkey is not consumed, so the key goes on to its default handling), and no `more-events:command-executed`
+     * follows. Fires for every dispatch, including a `checkCallback` that then declines to act.
+     * Direct calls to a command's callback bypass the dispatcher.
+     * @since 1.18.0
+     *
+     * @param name - The command-executing event name.
+     * @param callback - Receives a plain copy of the command id and name, and the dispatch's cancellation.
+     * @param context - The callback's `this` value.
+     * @returns The event reference.
+     */
+    // eslint-disable-next-line @typescript-eslint/method-signature-style -- Augments an existing overload set.
+    on(name: CommandExecutingEventName, callback: (command: ExecutedCommand, cancellation: Cancellation) => unknown, context?: unknown): EventRef;
     /**
      * Observes a semantic change between consecutive indexed frontmatter snapshots. Initial indexing establishes
      * a baseline and is silent. Body edits and YAML key reordering are silent; nested changes name their top-level
