@@ -25,6 +25,14 @@ describe('BasesViewMenuEventsComponent', () => {
     expect(app.workspace.trigger).toHaveBeenCalledExactlyOnceWith(BASES_VIEW_MENU_EVENT_NAME, menu, leaf, 'Status table');
   });
 
+  it('should announce the menu of a view configuration page\'s More options button since 1.16, kept as its moreButton', () => {
+    const { app, leaf, moreButtonEl } = createApp();
+    const menu = Menu.create2__().asOriginalType2__();
+
+    expect(isAnnounced(app, menu, moreButtonEl)).toBe(true);
+    expect(app.workspace.trigger).toHaveBeenCalledExactlyOnceWith(BASES_VIEW_MENU_EVENT_NAME, menu, leaf, 'Grid table');
+  });
+
   it('should leave a menu anchored to a button of a page that configures no view alone', () => {
     const { app, rootPageButtonEl } = createApp();
 
@@ -43,11 +51,13 @@ describe('BasesViewMenuEventsComponent', () => {
 interface TestApp {
   readonly app: AppOriginal;
   readonly leaf: WorkspaceLeaf;
+  readonly moreButtonEl: HTMLElement;
   readonly moreOptionsEl: HTMLElement;
   readonly rootPageButtonEl: HTMLElement;
 }
 
 function createApp(): TestApp {
+  const moreButtonEl = createDiv();
   const moreOptionsEl = createDiv();
   const rootPageButtonEl = createDiv();
 
@@ -65,7 +75,12 @@ function createApp(): TestApp {
                 { actionEls: [rootPageButtonEl] },
                 // A page configuring a view, but with no buttons of its own.
                 { view: { name: 'Other table' } },
-                { actionEls: [moreOptionsEl], view: { name: 'Status table' } }
+                // A 1.16 page with no More options button.
+                { moreButton: null, view: { name: 'Board' } },
+                // A 1.16 page that configures no view, such as a property's.
+                { moreButton: { el: rootPageButtonEl } },
+                { actionEls: [moreOptionsEl], view: { name: 'Status table' } },
+                { moreButton: { el: moreButtonEl }, view: { name: 'Grid table' } }
               ]
             }
           }
@@ -80,7 +95,7 @@ function createApp(): TestApp {
       trigger: vi.fn()
     }
   });
-  return { app, leaf, moreOptionsEl, rootPageButtonEl };
+  return { app, leaf, moreButtonEl, moreOptionsEl, rootPageButtonEl };
 }
 
 function isAnnounced(app: AppOriginal, menu: MenuOriginal, parentEl: HTMLElement): boolean {

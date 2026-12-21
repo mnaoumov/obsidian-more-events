@@ -58,14 +58,31 @@ interface BasesToolbarMenuItem {
  */
 interface BasesToolbarMenuPage {
   /**
-   * The buttons the page shows in the popover's header, its **More options** button among them (`app.js:114627`).
+   * The buttons the page shows in the popover's header, its **More options** button among them, up to 1.15
+   * (`app.js:114627` in 1.15.0). Gone in 1.16, where {@link BasesToolbarMenuPage.moreButton} holds that button.
    */
   readonly actionEls?: readonly HTMLElement[];
+
+  /**
+   * The page's **More options** button since 1.16, made by the page's `setMoreOptions` (measured in 1.16.1). A page
+   * with no such button has `null`.
+   */
+  readonly moreButton?: BasesToolbarMenuPageButton | null;
 
   /**
    * The view a view configuration page configures (`app.js:119912`). Other pages have none.
    */
   readonly view?: BasesViewConfig;
+}
+
+/**
+ * A button of a Bases toolbar popover page, as far as naming its element needs it.
+ */
+interface BasesToolbarMenuPageButton {
+  /**
+   * The button's element, which the page's **More options** menu is anchored to.
+   */
+  readonly el: HTMLElement;
 }
 
 /**
@@ -94,6 +111,10 @@ interface BasesViewConfig {
  * **Set as default view**, **Duplicate view** and **Delete view**, and anchors it with `setParentElement(button)`.
  * `Menu.forEvent` shows the menu on a later task for an event that is not a `contextmenu` one, so no path was
  * recorded for it, and the anchor is what names it: the button is one of the page's `actionEls`.
+ *
+ * **Since 1.16 the button is the page's `moreButton`**: the configuration page (`FS` in 1.16.1) calls
+ * `setMoreOptions`, which builds `new Menu().setParentElement(button)` and shows it with `showAtPosition` straight
+ * from the click. That menu is anchored too, so the same announcer names it by `moreButton.el`.
  *
  * The page keeps the view it configures, which need not be the view the base shows: the list of views opens the
  * page of any of them. The controller is reached from a `bases` leaf as `view.controller`, so a base embedded in a
@@ -125,7 +146,7 @@ export class BasesViewMenuEventsComponent extends ComponentEx implements Positio
       // `Partial`, because a deferred leaf reports the view type before its real view, and its controller, exist.
       const { controller } = castTo<Partial<BasesView>>(leaf.view);
       const pages = castTo<BasesQueryController | undefined>(controller)?.viewMenu?.toolbarItem.menu.pageStack ?? [];
-      const page = pages.find((candidate) => !!candidate.view && (candidate.actionEls?.includes(parentEl) ?? false));
+      const page = pages.find((candidate) => !!candidate.view && isMoreOptionsButton(candidate, parentEl));
       if (!page?.view) {
         continue;
       }
@@ -136,4 +157,16 @@ export class BasesViewMenuEventsComponent extends ComponentEx implements Positio
 
     return false;
   }
+}
+
+/**
+ * Tells whether an element is a toolbar popover page's **More options** button.
+ *
+ * @param page - The page.
+ * @param el - The element.
+ * @returns `true` when the element is the page's `moreButton` (1.16 and later) or one of its `actionEls` (up to
+ * 1.15).
+ */
+function isMoreOptionsButton(page: BasesToolbarMenuPage, el: HTMLElement): boolean {
+  return page.moreButton?.el === el || (page.actionEls?.includes(el) ?? false);
 }
