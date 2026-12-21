@@ -37,4 +37,52 @@ describe('Command dispatch events', () => {
     });
     expect(result).toEqual({ calls: ['callback', 'more-events-test:alpha:Alpha'], success: true, unknown: false });
   });
+
+  it('should announce the command before its callback and let a listener cancel it', { timeout: 120_000 }, async () => {
+    const result = await evalInObsidian({
+      callback({ app }) {
+        const calls: string[] = [];
+        const id = 'more-events-test:bravo';
+        let shouldCancel = false;
+        app.commands.addCommand({
+          callback: () => {
+            calls.push('callback');
+          },
+          id,
+          name: 'Bravo'
+        });
+        const executingRef = app.workspace.on('more-events:command-executing', (command, cancellation) => {
+          if (command.id !== id) {
+            return;
+          }
+          calls.push(`executing:${command.name}`);
+          if (shouldCancel) {
+            cancellation.cancel();
+          }
+        });
+        const executedRef = app.workspace.on('more-events:command-executed', (command) => {
+          if (command.id === id) {
+            calls.push('executed');
+          }
+        });
+        try {
+          const isAllowed = app.commands.executeCommandById(id);
+          calls.push('---');
+          shouldCancel = true;
+          const isCancelledRun = app.commands.executeCommandById(id);
+          return { allowed: isAllowed, calls, cancelled: isCancelledRun };
+        } finally {
+          app.workspace.offref(executingRef);
+          app.workspace.offref(executedRef);
+          app.commands.removeCommand(id);
+        }
+      },
+      vaultPath: getTemporaryVault().path
+    });
+    expect(result).toEqual({
+      allowed: true,
+      calls: ['executing:Bravo', 'callback', 'executed', '---', 'executing:Bravo'],
+      cancelled: false
+    });
+  });
 });

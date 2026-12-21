@@ -20,6 +20,7 @@ import {
   CANVAS_SELECTION_MENU_EVENT_NAME,
   CANVAS_VIEW_MENU_EVENT_NAME,
   COMMAND_EXECUTED_EVENT_NAME,
+  COMMAND_EXECUTING_EVENT_NAME,
   COMMUNITY_PLUGIN_DISABLED_EVENT_NAME,
   COMMUNITY_PLUGIN_ENABLED_EVENT_NAME,
   COMMUNITY_PLUGIN_MENU_EVENT_NAME,
@@ -76,6 +77,7 @@ describe('the published contract', () => {
     expect(AFTER_SAVE_EVENT_NAME).toBe('more-events:after-save');
     expect(BEFORE_SAVE_EVENT_NAME).toBe('more-events:before-save');
     expect(COMMAND_EXECUTED_EVENT_NAME).toBe('more-events:command-executed');
+    expect(COMMAND_EXECUTING_EVENT_NAME).toBe('more-events:command-executing');
     expect(FRONTMATTER_CHANGED_EVENT_NAME).toBe('more-events:frontmatter-changed');
     expect(FILE_EXPLORER_ROOT_MENU_EVENT_NAME).toBe('more-events:file-explorer-root-menu');
     expect(CORE_PLUGIN_ENABLED_EVENT_NAME).toBe('more-events:core-plugin-enabled');
@@ -141,6 +143,6 @@ describe('the published contract', () => {
   });
 
   it('should publish a contract version independent of the plugin version', () => {
-    expect(PLUGIN_API_VERSION).toBe('1.17.0');
+    expect(PLUGIN_API_VERSION).toBe('1.18.0');
   });
 });

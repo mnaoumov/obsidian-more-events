@@ -37,6 +37,7 @@ import type {
   CanvasViewMenuEventName,
   CanvasViewportChangedEventName,
   CommandExecutedEventName,
+  CommandExecutingEventName,
   CommunityPluginDisabledEventName,
   CommunityPluginEnabledEventName,
   CommunityPluginMenuEventName,
@@ -106,6 +107,7 @@ export type {
   BookmarksViewMenuEventName,
   CalloutMenuEventName,
   CalloutMenuItem,
+  Cancellation,
   CanvasAlignMenuEventName,
   CanvasContentChange,
   CanvasContentChangedEventName,
@@ -128,6 +130,7 @@ export type {
   CanvasViewport,
   CanvasViewportChangedEventName,
   CommandExecutedEventName,
+  CommandExecutingEventName,
   CommunityPluginDisabledEventName,
   CommunityPluginEnabledEventName,
   CommunityPluginEventName,
@@ -420,7 +423,7 @@ export const PLUGIN_API_CONTRACT: ApiContract = MORE_EVENTS_API_CONTRACT;
  * The version of the contract above — independent of the plugin's own version, so a consumer asks for
  * `'^1'` and keeps working across releases that change nothing it depends on.
  *
- * `1.17.0` rather than `2.0.0`, for the same reason every earlier step was a minor: the events since `1.0.0`
+ * `1.18.0` rather than `2.0.0`, for the same reason every earlier step was a minor: the events since `1.0.0`
  * were ADDED and nothing already published changed its meaning, so a consumer written against any
  * `1.x` compiles and runs unaltered. The payloads are declared additive-only in `api.d.ts` precisely so
  * this stays a minor.
@@ -442,9 +445,10 @@ export const PLUGIN_API_CONTRACT: ApiContract = MORE_EVENTS_API_CONTRACT;
  * added `more-events:sync-status-changed`, and `1.14.0` added the mobile navigation bar's tab button menu and the
  * relays of Obsidian's own share-sheet menus, `receive-text-menu` and `receive-files-menu`, and `1.15.0` added the four
  * mobile keyboard events, and `1.16.0` added `more-events:canvas-viewport-changed`, and `1.17.0` added
- * `more-events:canvas-node-rendered`.
+ * `more-events:canvas-node-rendered`, and `1.18.0` added the cancellable `more-events:command-executing` and the
+ * `Cancellation` argument every cancellable before-event carries.
  */
-export const PLUGIN_API_VERSION = '1.17.0';
+export const PLUGIN_API_VERSION = '1.18.0';
 
 /**
  * The File Explorer vault-root context-menu event.
@@ -523,6 +527,10 @@ export const AFTER_SAVE_EVENT_NAME: AfterSaveEventName = 'more-events:after-save
 After Obsidian accepts synchronous command dispatch.
 */
 export const COMMAND_EXECUTED_EVENT_NAME: CommandExecutedEventName = 'more-events:command-executed';
+/**
+Before Obsidian's synchronous dispatcher runs a command; a listener can cancel it.
+*/
+export const COMMAND_EXECUTING_EVENT_NAME: CommandExecutingEventName = 'more-events:command-executing';
 /**
 After the indexed frontmatter differs from its previous snapshot.
 */

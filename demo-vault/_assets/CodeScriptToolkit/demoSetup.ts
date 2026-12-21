@@ -1779,6 +1779,8 @@ export function startListeningToCommands(app: App): void {
   new Notice('Listening for commands');
 }
 
+const blockBoldHolder: ListeningComponentHolder = { component: null };
+
 /** Watches actual saves and indexed frontmatter changes.
  * @param app - The application.
  */
@@ -1813,6 +1815,32 @@ Stops the file-change demonstration.
 export function stopListeningToFileChanges(): void {
   fileChangesListenerHolder.component?.unload();
   fileChangesListenerHolder.component = null;
+}
+
+/** Blocks Obsidian's Toggle bold command, or lifts the block when it is already on.
+ * @param app - The application.
+ */
+export function toggleBlockingBold(app: App): void {
+  if (blockBoldHolder.component) {
+    blockBoldHolder.component.unload();
+    blockBoldHolder.component = null;
+    new Notice('Toggle bold is no longer blocked');
+    return;
+  }
+  const listener = new Component();
+  listener.load();
+  blockBoldHolder.component = listener;
+  listener.registerEvent(app.workspace.on('more-events:command-executing', (command, cancellation) => {
+    if (command.id !== 'editor:toggle-bold') {
+      return;
+    }
+    cancellation.cancel();
+    new Notice(createFragment((fragment) => {
+      fragment.appendText('Cancelled ');
+      appendCodeBlock(fragment, command.name);
+    }));
+  }));
+  new Notice('Toggle bold is blocked');
 }
 
 const workspaceListenerHolder: ListeningComponentHolder = { component: null };

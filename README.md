@@ -50,7 +50,7 @@ More: [Context menu events](https://mnaoumov.dev/obsidian-more-events/guides/con
 
 ### Files and commands
 
-A new file is announced once it holds its content, even when `obsidian://new` writes it after creating it. Saves, property changes and every command Obsidian dispatches are announced too.
+A new file is announced once it holds its content, even when `obsidian://new` writes it after creating it. Saves, property changes and every command Obsidian dispatches are announced too, and a listener can cancel a command before it runs.
 
 More: [File events](https://mnaoumov.dev/obsidian-more-events/guides/file-events/), [Command events](https://mnaoumov.dev/obsidian-more-events/guides/command-events/)
 
@@ -84,7 +84,7 @@ More: [Workspace events](https://mnaoumov.dev/obsidian-more-events/guides/worksp
 
 | Plugin | Features | How `More Events` differs |
 | --- | --- | --- |
-| [`Advanced Canvas`](https://community.obsidian.md/plugins/advanced-canvas) | Canvas styling, presentations and flowcharts; publishes canvas events other plugins subscribe to, including viewport, node render, drag, undo and redo; request events a listener can answer to change the canvas | Covers part of `Advanced Canvas`: only its canvas events; adds: events for plugins, menus, files, commands, tasks, the workspace, Sync and the mobile keyboard; omits: canvas features for users, and events that let a listener change what Obsidian does |
+| [`Advanced Canvas`](https://community.obsidian.md/plugins/advanced-canvas) | Canvas styling, presentations and flowcharts; publishes canvas events other plugins subscribe to, including viewport, node render, drag, undo and redo; request events a listener can answer to change the canvas | Covers part of `Advanced Canvas`: only its canvas events; adds: events for plugins, menus, files, commands, tasks, the workspace, Sync and the mobile keyboard; omits: canvas features for users, and events that let a listener change the canvas |
 | [`Vault Automation`](https://github.com/EugeneChan00/obsidian-vault-automation) | Property-change and path events filtered by folder, key or value; note, property, canvas and window actions for adapter plugins | Overlaps `Vault Automation`'s property-change events; adds: every other event set, and a typed contract a plugin can copy; omits: actions, filters and adapters |
 
 Last searched for similar plugins on 2026-11-23.
