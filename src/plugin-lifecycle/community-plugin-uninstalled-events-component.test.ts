@@ -3,6 +3,7 @@ import type {
   PluginManifest
 } from 'obsidian';
 
+import { FILE_SYSTEM_TIMEOUT_MESSAGE } from '@mnaoumov/obsidian-lib/file-system-timeout';
 import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
 import { Events } from 'obsidian-test-mocks/obsidian';
@@ -13,7 +14,10 @@ import {
   vi
 } from 'vitest';
 
-import { CommunityPluginUninstalledEventsComponent } from './community-plugin-uninstalled-events-component.ts';
+import {
+  CommunityPluginUninstalledEventsComponent,
+  TIMED_OUT_CHECK_DELAY_IN_MILLISECONDS
+} from './community-plugin-uninstalled-events-component.ts';
 
 describe('CommunityPluginUninstalledEventsComponent', () => {
   it.each(['unload', 'restored', 'replaced'])('should suppress a removal invalidated by %s while checking its folder', async (mode) => {
@@ -75,6 +79,60 @@ describe('CommunityPluginUninstalledEventsComponent', () => {
       expect(trigger).toHaveBeenCalledWith('more-events:community-plugin-uninstalled', { communityPluginId: 'alpha', communityPluginName: 'Alpha' });
     } finally {
       component.unload();
+    }
+  });
+
+  it.each([
+    { eventCount: 1, isUnloaded: false, title: 'announce a removal a minute after the vault was too busy to look the folder up' },
+    { eventCount: 0, isUnloaded: true, title: 'look nothing up again when unloaded while the vault is too busy' }
+  ])('should $title', async ({ eventCount, isUnloaded }) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const manifests: App['plugins']['manifests'] = { alpha: createManifest('Alpha') };
+      const plugins = Object.assign(new Events(), { manifests });
+      const doesExistMock = vi.fn<() => Promise<boolean>>().mockRejectedValue(new Error(FILE_SYSTEM_TIMEOUT_MESSAGE));
+      const trigger = vi.fn();
+      const component = new CommunityPluginUninstalledEventsComponent({ app: castTo<App>({ plugins, vault: { adapter: { exists: doesExistMock } }, workspace: { trigger } }) });
+      component.load();
+      delete manifests['alpha'];
+      plugins.trigger('changed');
+      if (isUnloaded) {
+        component.unload();
+      }
+      await vi.advanceTimersByTimeAsync(TIMED_OUT_CHECK_DELAY_IN_MILLISECONDS / 2);
+      expect(trigger).not.toHaveBeenCalled();
+      doesExistMock.mockResolvedValue(false);
+      await vi.advanceTimersByTimeAsync(TIMED_OUT_CHECK_DELAY_IN_MILLISECONDS);
+      expect(trigger).toHaveBeenCalledTimes(eventCount);
+      component.unload();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('should cancel the later look-up on unload, and report any other failure', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const manifests: App['plugins']['manifests'] = { alpha: createManifest('Alpha') };
+      const plugins = Object.assign(new Events(), { manifests });
+      const doesExistMock = vi.fn<() => Promise<boolean>>().mockRejectedValue(new Error(FILE_SYSTEM_TIMEOUT_MESSAGE));
+      const component = new CommunityPluginUninstalledEventsComponent({ app: castTo<App>({ plugins, vault: { adapter: { exists: doesExistMock } }, workspace: { trigger: vi.fn() } }) });
+      component.load();
+      delete manifests['alpha'];
+      plugins.trigger('changed');
+      await vi.advanceTimersByTimeAsync(TIMED_OUT_CHECK_DELAY_IN_MILLISECONDS / 2);
+      doesExistMock.mockReset().mockRejectedValue(new Error('No permission'));
+      await expect(component['checkRemoved']()).rejects.toThrow('No permission');
+      doesExistMock.mockClear();
+      component.unload();
+      await vi.advanceTimersByTimeAsync(TIMED_OUT_CHECK_DELAY_IN_MILLISECONDS);
+      expect(doesExistMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
     }
   });
 
