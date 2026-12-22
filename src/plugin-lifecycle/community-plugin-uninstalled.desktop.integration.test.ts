@@ -9,7 +9,7 @@ import {
 describe('Community plugin uninstall event', () => {
   it('should distinguish uninstalling an installed plugin from disabling it', async () => {
     const result = await evalInObsidian({
-      async callback({ app, lib: { waitUntil } }) {
+      async callback({ app, lib: { waitForEvent, waitUntil } }) {
         const id = 'more-events-uninstall-fixture';
         const directory = `${app.vault.configDir}/plugins/${id}`;
         await app.vault.adapter.mkdir(directory);
@@ -30,12 +30,7 @@ describe('Community plugin uninstall event', () => {
           await app.plugins.disablePlugin(id);
           await refresh;
           // The native debounced signal must run while the plugin is still installed.
-          await new Promise<void>((resolve) => {
-            const changed = app.plugins.on('changed', () => {
-              app.plugins.offref(changed);
-              resolve();
-            });
-          });
+          await waitForEvent({ abortSignal: AbortSignal.timeout(10_000), events: app.plugins, name: 'changed' });
           const afterDisable = calls.length;
           await app.plugins.uninstallPlugin(id);
           await waitUntil({ message: 'uninstalled plugin announcement', predicate: () => calls.length > 0 });
