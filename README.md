@@ -62,7 +62,7 @@ More: [Canvas events](https://mnaoumov.dev/obsidian-more-events/guides/canvas-ev
 
 ### Workspace, tasks and more
 
-A tab closed, a view shown or hidden, a note switched between reading and editing, a Reading view finished rendering, the metadata index ready, a task checkbox clicked, a vault setting changed, a link about to open, the Sync state and the mobile keyboard.
+A tab closed, a view shown or hidden, a note switched between reading and editing, a Reading view finished rendering, the metadata index ready, a task checkbox clicked, a vault setting changed, a link about to open, the Sync state and the mobile keyboard. A listener can cancel a link before it opens.
 
 More: [Workspace events](https://mnaoumov.dev/obsidian-more-events/guides/workspace-events/), [Task events](https://mnaoumov.dev/obsidian-more-events/guides/task-events/), [Sync events](https://mnaoumov.dev/obsidian-more-events/guides/sync-events/), [Mobile keyboard events](https://mnaoumov.dev/obsidian-more-events/guides/mobile-keyboard-events/)
 

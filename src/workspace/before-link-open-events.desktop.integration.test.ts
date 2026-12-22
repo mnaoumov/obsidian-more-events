@@ -52,4 +52,59 @@ describe('Before link open events', () => {
       created: true
     });
   });
+
+  it('should let a listener cancel a trusted click, a missing target and a new tab', async () => {
+    const result = await evalInObsidian({
+      async callback({ app, lib: { clickElement, waitUntil } }) {
+        const source = await app.vault.create('cancel-link-source.md', '[[cancel-link-target]]');
+        await app.vault.create('cancel-link-target.md', 'Target');
+        const leaf = app.workspace.getLeaf(true);
+        await leaf.openFile(source, { state: { mode: 'preview' } });
+        await app.workspace.revealLeaf(leaf);
+        const calls: string[] = [];
+        const newLeafTypes: string[] = [];
+        let shouldCancel = true;
+        const ref = app.workspace.on('more-events:before-link-open', (subject, request, cancellation) => {
+          calls.push(request.linktext);
+          if (!shouldCancel) {
+            return;
+          }
+          cancellation.cancel();
+          if (subject === leaf) {
+            return;
+          }
+          newLeafTypes.push(subject.view.getViewType());
+          subject.detach();
+        });
+        try {
+          await waitUntil({ message: 'rendered internal link', predicate: () => leaf.view.containerEl.querySelector('a.internal-link') !== null });
+          const link = leaf.view.containerEl.querySelector('a.internal-link');
+          if (!(link instanceof HTMLElement)) {
+            throw new TypeError('Missing internal link');
+          }
+          await clickElement({ element: link });
+          await waitUntil({ message: 'cancelled link request', predicate: () => calls.length === 1 });
+          await leaf.openLinkText('cancel-link-missing', source.path);
+          await app.workspace.openLinkText('cancel-link-missing', source.path, 'tab');
+          const pathAfterCancel = leaf.getViewState().state?.['file'];
+          const isCreated = app.vault.getAbstractFileByPath('cancel-link-missing.md') !== null;
+          await app.workspace.revealLeaf(leaf);
+          shouldCancel = false;
+          await clickElement({ element: link });
+          await waitUntil({ message: 'allowed link navigation', predicate: () => leaf.getViewState().state?.['file'] === 'cancel-link-target.md' });
+          return { calls, created: isCreated, newLeafTypes, pathAfterCancel };
+        } finally {
+          app.workspace.offref(ref);
+          leaf.detach();
+        }
+      },
+      vaultPath: getTemporaryVault().path
+    });
+    expect(result).toEqual({
+      calls: ['cancel-link-target', 'cancel-link-missing', 'cancel-link-missing', 'cancel-link-target'],
+      created: false,
+      newLeafTypes: ['empty'],
+      pathAfterCancel: 'cancel-link-source.md'
+    });
+  });
 });

@@ -1,9 +1,11 @@
 import type { App } from 'obsidian';
 
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
+import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import { WorkspaceLeaf } from 'obsidian';
 
 import { BEFORE_LINK_OPEN_EVENT_NAME } from '../api/more-events-api.ts';
+import { isDispatchCancelled } from '../cancellable-dispatch.ts';
 
 /**
 Parameters for internal-link observation.
@@ -16,7 +18,7 @@ export interface BeforeLinkOpenEventsComponentConstructorParams {
 }
 
 /**
-Announces internal link requests before resolution, creation or navigation.
+Announces internal link requests before resolution, creation or navigation, with the chance to cancel them.
 */
 export class BeforeLinkOpenEventsComponent extends MonkeyAroundComponent {
   private readonly app: App;
@@ -42,10 +44,13 @@ export class BeforeLinkOpenEventsComponent extends MonkeyAroundComponent {
         this.app.workspace.iterateAllLeaves((candidate) => {
           leaves.add(candidate);
         });
-        if (leaves.has(leaf)) {
-          this.app.workspace.trigger(BEFORE_LINK_OPEN_EVENT_NAME, leaf, { linktext, sourcePath });
+        if (!leaves.has(leaf)) {
+          return fallback();
         }
-        return fallback();
+        const isCancelled = isDispatchCancelled((cancellation) => {
+          this.app.workspace.trigger(BEFORE_LINK_OPEN_EVENT_NAME, leaf, { linktext, sourcePath }, cancellation);
+        });
+        return isCancelled ? noopAsync() : fallback();
       }
     });
   }

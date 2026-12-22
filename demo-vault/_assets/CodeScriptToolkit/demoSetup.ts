@@ -1845,6 +1845,8 @@ export function toggleBlockingBold(app: App): void {
 
 const workspaceListenerHolder: ListeningComponentHolder = { component: null };
 
+const blockLinksHolder: ListeningComponentHolder = { component: null };
+
 /** Demonstrates the key-specific configuration relay without retaining a setting change.
  * @param app - The application.
  */
@@ -1916,6 +1918,29 @@ Stops the workspace demonstration.
 export function stopListeningToWorkspaceEvents(): void {
   workspaceListenerHolder.component?.unload();
   workspaceListenerHolder.component = null;
+}
+
+/** Blocks internal links to the Index readiness note, or lifts the block when it is already on.
+ * @param app - The application.
+ */
+export function toggleBlockingIndexReadinessLinks(app: App): void {
+  if (blockLinksHolder.component) {
+    blockLinksHolder.component.unload();
+    blockLinksHolder.component = null;
+    new Notice('These links are no longer blocked');
+    return;
+  }
+  const listener = new Component();
+  listener.load();
+  blockLinksHolder.component = listener;
+  listener.registerEvent(app.workspace.on('more-events:before-link-open', (_leaf, request, cancellation) => {
+    if (!request.linktext.includes('11 Index readiness')) {
+      return;
+    }
+    cancellation.cancel();
+    new Notice(`Cancelled link: ${request.linktext}`);
+  }));
+  new Notice('These links are blocked');
 }
 
 /** Removes only the throwaway plugin this demo created, listening before the operation.

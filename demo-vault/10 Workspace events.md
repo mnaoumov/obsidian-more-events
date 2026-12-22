@@ -2,15 +2,15 @@
 
 `More Events` announces workspace transitions on `app.workspace`:
 
-| Event                                   | Fires when                                                                                      | Arguments         |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------- |
-| `more-events:before-link-open`          | an attached leaf is about to resolve and open internal link text                                | `leaf, request`   |
-| `more-events:leaf-closed`               | a workspace leaf has detached                                                                   | `leaf, file`      |
-| `more-events:leaf-visibility-changed`   | Obsidian reports a layout, active leaf or resize notification and the leaf's visibility differs | `leaf, isVisible` |
-| `more-events:markdown-mode-changed`     | a Markdown view finishes switching Reading/editing mode                                         | `leaf, mode`      |
-| `more-events:markdown-preview-rendered` | a Reading-view renderer finishes a pass and its tracked post-processing promises                | `leaf, file`      |
+| Event                                   | Fires when                                                                                      | Arguments                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------- |
+| `more-events:before-link-open`          | an attached leaf is about to resolve and open internal link text; cancellable                   | `leaf, request, cancellation` |
+| `more-events:leaf-closed`               | a workspace leaf has detached                                                                   | `leaf, file`                  |
+| `more-events:leaf-visibility-changed`   | Obsidian reports a layout, active leaf or resize notification and the leaf's visibility differs | `leaf, isVisible`             |
+| `more-events:markdown-mode-changed`     | a Markdown view finishes switching Reading/editing mode                                         | `leaf, mode`                  |
+| `more-events:markdown-preview-rendered` | a Reading-view renderer finishes a pass and its tracked post-processing promises                | `leaf, file`                  |
 
-The link request event is available in contract `1.11.0`; the other events in `1.10.0`.
+The link request event is available in contract `1.11.0`, and its `cancellation` argument in `1.19.0`; the other events in `1.10.0`.
 
 ## What each event means
 
@@ -62,7 +62,32 @@ Manual equivalent: unload the listening component.
 
 `more-events:before-link-open` carries the destination `leaf` and a plain `{ linktext, sourcePath }` request. It fires before resolution and before a missing file can be created, for `Workspace.openLinkText` and direct `WorkspaceLeaf.openLinkText` calls. Try the listen button above, then follow [Index readiness](<./11 Index readiness.md>).
 
-This is a synchronous notification of a request, without cancellation or a success guarantee. Editing the payload cannot redirect the request. External URLs, embeds, direct `openFile` calls and leaves outside the workspace are outside its scope.
+A listener that calls `cancellation.cancel()` stops the request: the target is not resolved, a missing file is not created, and nothing opens. The caller's promise still fulfills. Every listener still runs, and only a call made during the event counts, as for [every cancellable event](<./09 Command events.md>).
+
+```ts
+this.registerEvent(
+  this.app.workspace.on('more-events:before-link-open', (_leaf, request, cancellation) => {
+    if (request.linktext.includes('11 Index readiness')) {
+      cancellation.cancel();
+    }
+  })
+);
+```
+
+This button blocks links to [Index readiness](<./11 Index readiness.md>) until it is pressed again. While it is on, click that link: a notice says it was cancelled, and this note stays open.
+
+```code-button
+---
+caption: Block links to Index readiness
+---
+require('/demoSetup.ts').toggleBlockingIndexReadinessLinks(app);
+```
+
+Manual equivalent: register the subscription above in a listening plugin.
+
+For a link opened in a new tab, split or window, Obsidian makes the tab before it asks to open the link. Cancelling such a request leaves that tab empty. The listener receives it as `leaf` and can close it with `leaf.detach()`.
+
+The event is a synchronous notification of a request, without a success guarantee. Editing the payload cannot redirect the request. External URLs, embeds, direct `openFile` calls and leaves outside the workspace are outside its scope.
 
 ## Layout loading and persistence
 
