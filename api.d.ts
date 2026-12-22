@@ -1882,7 +1882,7 @@ declare module 'obsidian' {
 
 /** A native vault configuration key changed. @since 1.11.0 */
 export type ConfigChangedEventName = 'more-events:config-changed';
-/** Before a workspace leaf resolves internal link text. @since 1.11.0 */
+/** Before a workspace leaf resolves internal link text; cancellable since 1.19.0. @since 1.11.0 */
 export type BeforeLinkOpenEventName = 'more-events:before-link-open';
 
 /** Plain snapshot of an internal-link opening request. */
@@ -1905,11 +1905,25 @@ declare module 'obsidian' {
     /**
      * Before an attached leaf's openLinkText resolves, creates or opens an internal target.
      * Includes Workspace.openLinkText, which delegates to that method, and direct leaf calls.
-     * This is a request notification, not a veto or a success signal. No external URLs, embeds,
+     * This is a request notification, not a success signal. No external URLs, embeds,
      * direct openFile calls or detached leaves. The payload is copied; changing it cannot redirect navigation.
-     * @since 1.11.0
+     *
+     * A listener that calls `cancellation.cancel()` stops the request: the target is neither resolved, created
+     * nor opened, and the caller's promise still fulfills. Obsidian makes the leaf of a link opened in a new tab,
+     * split or window before this event, so cancelling such a request leaves that leaf empty; the listener
+     * receives it as `leaf` and may detach it.
+     * @since 1.11.0; the `cancellation` argument since 1.19.0
+     *
+     * @param name - The before-link-open event name.
+     * @param callback - Receives the leaf, a plain copy of the request, and the request's cancellation.
+     * @param context - The callback's `this` value.
+     * @returns The event reference.
      */
-    on(name: BeforeLinkOpenEventName, callback: (leaf: WorkspaceLeaf, request: LinkOpenRequest) => unknown, context?: unknown): EventRef;
+    on(
+      name: BeforeLinkOpenEventName,
+      callback: (leaf: WorkspaceLeaf, request: LinkOpenRequest, cancellation: Cancellation) => unknown,
+      context?: unknown
+    ): EventRef;
   }
 }
 

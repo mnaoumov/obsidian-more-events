@@ -42,6 +42,6 @@ Leaf visibility, index readiness and installed-plugin removal need no patch. Nat
 
 ## Internal link requests
 
-`Workspace.openLinkText` delegates to `WorkspaceLeaf.openLinkText`, which resolves the target and may create a missing file before opening it. Neither path raises a notification before those effects. One patch on the leaf method covers both paths once, announces the original link text and source path, and returns the original promise unchanged. The notification cannot cancel or redirect the request. See [10 Workspace events](<./10 Workspace events.md>).
+`Workspace.openLinkText` delegates to `WorkspaceLeaf.openLinkText`, which resolves the target and may create a missing file before opening it. Neither path raises a notification before those effects. One patch on the leaf method covers both paths once, announces the original link text and source path with a `Cancellation`, and returns the original promise unchanged. Only a cancel changes the request: Obsidian's method is not called, so nothing is resolved, created or opened. A listener cannot redirect it. See [10 Workspace events](<./10 Workspace events.md>).
 
 Configuration changes need no patch: the vault already emits the changed key after updating its in-memory configuration. See [12 Configuration events](<./12 Configuration events.md>).

@@ -2,15 +2,11 @@ import type { App } from 'obsidian';
 
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
 
-import type {
-  Cancellation,
-  ExecutedCommand
-} from '../../api.d.ts';
-
 import {
   COMMAND_EXECUTED_EVENT_NAME,
   COMMAND_EXECUTING_EVENT_NAME
 } from '../api/more-events-api.ts';
+import { isDispatchCancelled } from '../cancellable-dispatch.ts';
 
 /**
 Parameters for the command announcer.
@@ -50,7 +46,10 @@ export class CommandEventsComponent extends MonkeyAroundComponent {
       methodName: 'executeCommand',
       patchHandler: ({ fallback, originalArguments: [command] }) => {
         const { id, name } = command;
-        if (this.isCancelled({ id, name })) {
+        const isCancelled = isDispatchCancelled((cancellation) => {
+          this.app.workspace.trigger(COMMAND_EXECUTING_EVENT_NAME, { id, name }, cancellation);
+        });
+        if (isCancelled) {
           return false;
         }
         const isResult = fallback();
@@ -60,26 +59,5 @@ export class CommandEventsComponent extends MonkeyAroundComponent {
         return isResult;
       }
     });
-  }
-
-  private isCancelled(command: ExecutedCommand): boolean {
-    let isCancelled = false;
-    let isDispatching = true;
-    const cancellation: Cancellation = {
-      cancel(): void {
-        if (isDispatching) {
-          isCancelled = true;
-        }
-      },
-      get isCancelled(): boolean {
-        return isCancelled;
-      }
-    };
-    try {
-      this.app.workspace.trigger(COMMAND_EXECUTING_EVENT_NAME, { ...command }, cancellation);
-    } finally {
-      isDispatching = false;
-    }
-    return isCancelled;
   }
 }
