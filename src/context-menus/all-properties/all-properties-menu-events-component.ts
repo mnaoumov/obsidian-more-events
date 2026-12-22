@@ -103,10 +103,10 @@ export class AllPropertiesMenuEventsComponent extends ComponentEx implements Men
     for (const leaf of this.app.workspace.getLeavesOfType(ALL_PROPERTIES_VIEW_TYPE)) {
       // `Partial`, because a deferred leaf reports the view type before its real view, and its items, exist.
       const {
-        doms,
+        doms = {},
         tree
       } = castTo<Partial<AllPropertiesView>>(leaf.view);
-      const item = Object.values(doms ?? {}).find((dom) => dom.selfEl === currentTarget);
+      const item = Object.values(doms).find((dom) => dom.selfEl === currentTarget);
       if (!item) {
         continue;
       }
