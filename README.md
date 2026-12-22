@@ -2,7 +2,7 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mnaoumov) [![GitHub release](https://img.shields.io/github/v/release/mnaoumov/obsidian-more-events)](https://github.com/mnaoumov/obsidian-more-events/releases) [![Obsidian downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&query=%24%5B%27more-events%27%5D.downloads&label=Obsidian%20downloads)](https://community.obsidian.md/plugins/more-events) [![Minimum Obsidian version](https://img.shields.io/github/manifest-json/minAppVersion/mnaoumov/obsidian-more-events?label=Obsidian)](https://github.com/mnaoumov/obsidian-more-events/blob/main/manifest.json) [![Coverage: 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://github.com/mnaoumov/obsidian-more-events)
 
-Publishes the events [Obsidian](https://obsidian.md/) does not, named and typed on `app.workspace`, so any plugin can subscribe with no dependency beyond `obsidian`.
+Publishes the events the app does not, named and typed on `app.workspace`, so any plugin can subscribe with no extra dependency.
 
 <!-- markdownlint-disable MD033 -->
 
