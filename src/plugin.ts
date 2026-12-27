@@ -1,6 +1,5 @@
 import type { PluginApiDeclaration } from '@mnaoumov/obsidian-lib/plugin/plugin-api';
 
-import { OpenBugReportCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-bug-report-command-handler';
 import { OpenDemoVaultCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-demo-vault-command-handler';
 import { FileExplorerRootMenuComponent } from '@mnaoumov/obsidian-lib/components/file-explorer-root-menu-component';
 import { PluginBase } from '@mnaoumov/obsidian-lib/plugin/plugin';
@@ -63,6 +62,10 @@ import { WorkspaceEventsComponent } from './workspace/workspace-events-component
 
 export class Plugin extends PluginBase {
   private moreEventsApi: MoreEventsApiImpl | null = null;
+
+  protected override getGitHubRepo(): string {
+    return 'mnaoumov/obsidian-more-events';
+  }
 
   /**
    * Declares the API for the base to publish, once `onloadImpl` has built it.
@@ -358,11 +361,6 @@ export class Plugin extends PluginBase {
     });
 
     await this.commandHandlerComponent.registerCommandHandlers(() => [
-      new OpenBugReportCommandHandler({
-        app: this.app,
-        gitHubRepo: 'mnaoumov/obsidian-more-events',
-        pluginId: this.manifest.id
-      }),
       new OpenDemoVaultCommandHandler({
         app: this.app,
         pluginId: this.manifest.id,

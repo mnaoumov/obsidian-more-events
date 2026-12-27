@@ -29,6 +29,8 @@ describe('Configuration events', () => {
           app.vault.setConfig('readableLineLength', !isPrevious);
           const synchronous = [...calls];
           app.vault.requestSaveConfig.cancel();
+          // From Obsidian 1.16.2 a reload leaves a key that is not saved yet alone, so save before the external edit.
+          await app.vault.saveConfig();
           await app.vault.adapter.write(`${app.vault.configDir}/app.json`, JSON.stringify({ ...app.vault.config, readableLineLength: isPrevious }));
           await waitUntil({ message: 'external configuration key announcement', predicate: () => calls.length === 2 });
           return { calls, previous: isPrevious, synchronous };
