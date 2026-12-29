@@ -19,6 +19,7 @@ The context menus that fire no event of their own take one more patch, on `Menu.
 - **It tells the menus apart by the element whose right-click listener is showing the menu**, and it raises the event before the menu is built, while the menu still accepts items.
 - **A menu Obsidian shows a moment after the right-click**, when that element is no longer known, is told apart by the path the right-click took, which `More Events` records while it happens.
 - **A menu a button shows with no right-click at all**, such as a plugin row's **More options**, is told apart by the button Obsidian anchors it to.
+- **The mobile tab button's menu carries nothing to tell it apart by**, so the one method that shows it takes a small patch of its own, which only marks that this menu is being shown.
 
 The menus Obsidian already raises an undocumented event for are relayed, with no patch. See [04 Context menu events](<./04 Context menu events.md>) for which ones those are.
 

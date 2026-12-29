@@ -2033,10 +2033,12 @@ export interface MobileKeyboardState {
 declare module 'obsidian' {
   interface Workspace {
     /**
-     * The tab button of the mobile navigation bar is long-pressed. Its menu holds **New tab**, **Undo close tab** and
+     * The tab button of the mobile navigation bar is long-pressed, or the chevron button inside the tab switcher is
+     * tapped, which opens the same menu. That menu holds **New tab**, **Undo close tab** and
      * the close items, and acts on the most recently active leaf, which is passed, `null` when there is none; the
-     * leaves its **Close N tabs** item closes are that leaf's unpinned siblings in `leaf.parent`. Obsidian fires nothing for this menu. The same menu opened from the chevron button
-     * inside the tab switcher is not announced: it opens on a click, anchored to nothing.
+     * leaves its **Close N tabs** item closes are every unpinned tab of the main area. Obsidian fires nothing for
+     * this menu. The copy of it in the native side bar of a foldable phone is not announced, because Obsidian
+     * prepares that one in the background.
      * @since 1.14.0
      */
     on(name: TabSwitcherMenuEventName, callback: (menu: Menu, leaf: WorkspaceLeaf | null) => unknown, context?: unknown): EventRef;

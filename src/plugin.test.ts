@@ -662,7 +662,8 @@ describe('Plugin', () => {
       TableMenuEventsComponent,
       PropertyMenuEventsComponent,
       PdfOutlineMenuEventsComponent,
-      HistoryMenuEventsComponent
+      HistoryMenuEventsComponent,
+      TabSwitcherMenuEventsComponent
     ].map((componentClass) => getFirstInstance(componentClass)));
 
     castTo<LoadedFlagHolder>(plugin).loaded__ = true;
@@ -696,8 +697,7 @@ describe('Plugin', () => {
       VaultMenuEventsComponent,
       SyncStatusMenuEventsComponent,
       SyncFilesMenuEventsComponent,
-      PublishFileMenuEventsComponent,
-      TabSwitcherMenuEventsComponent
+      PublishFileMenuEventsComponent
     ].map((componentClass) => getFirstInstance(componentClass)));
 
     castTo<LoadedFlagHolder>(plugin).loaded__ = true;
@@ -938,12 +938,12 @@ describe('Plugin', () => {
     plugin.unload();
   });
 
-  it('should register the mobile tab switcher announcer as deferred, and the share-sheet relays, with the app', async () => {
+  it('should register the mobile tab switcher announcer and the share-sheet relays with the app', async () => {
     const plugin = new Plugin(app, manifest);
     await plugin.onload();
     expect(vi.mocked(TabSwitcherMenuEventsComponent)).toHaveBeenCalledExactlyOnceWith({ app });
     expect(vi.mocked(ShareMenuEventsComponent)).toHaveBeenCalledExactlyOnceWith({ app });
-    expect(vi.mocked(MenuPatchComponent).mock.calls[0]?.[0].deferredMenuAnnouncers).toContain(getFirstInstance(TabSwitcherMenuEventsComponent));
+    expect(vi.mocked(MenuPatchComponent).mock.calls[0]?.[0].unanchoredMenuAnnouncers).toEqual([getFirstInstance(TabSwitcherMenuEventsComponent)]);
     castTo<LoadedFlagHolder>(plugin).loaded__ = true;
     plugin.unload();
   });

@@ -330,8 +330,7 @@ export class Plugin extends PluginBase {
           vaultMenuEventsComponent,
           syncStatusMenuEventsComponent,
           syncFilesMenuEventsComponent,
-          publishFileMenuEventsComponent,
-          tabSwitcherMenuEventsComponent
+          publishFileMenuEventsComponent
         ],
         menuAnnouncers: [
           bookmarksMenuEventsComponent,
@@ -343,7 +342,8 @@ export class Plugin extends PluginBase {
           tableMenuEventsComponent,
           propertyMenuEventsComponent,
           pdfOutlineMenuEventsComponent,
-          historyMenuEventsComponent
+          historyMenuEventsComponent,
+          tabSwitcherMenuEventsComponent
         ],
         positionedMenuAnnouncers: [
           communityPluginMenuEventsComponent,
@@ -351,7 +351,8 @@ export class Plugin extends PluginBase {
           pdfToolbarMenuEventsComponent,
           canvasToolbarMenuEventsComponent,
           syncStatusMenuEventsComponent
-        ]
+        ],
+        unanchoredMenuAnnouncers: [tabSwitcherMenuEventsComponent]
       })
     );
 
