@@ -1,0 +1,59 @@
+# Architecture
+
+- `api.d.ts` (repo ROOT) — the consumer-facing declarations: the event-name literal types, the payloads, `MoreEventsApi`, and the `Workspace.on` augmentations. Hand-written, self-contained, importing only from the `obsidian` package (`obsidian`, and `obsidian/canvas.d.ts` for the canvas relays' plain data).
+- `api-contract.ts` (repo ROOT) — the registry contract, `MORE_EVENTS_API_CONTRACT`: an `input` and an `output` schema for every method of `MoreEventsApi`, copyable beside `api.d.ts` on the same terms. It is the constant alone: the contract type, the Standard Schema builders and the common guards come from the `api-contract` entry point of `@mnaoumov/typescript-lib` (`1.3.0` or later), the one dependency a consumer copying it takes on beyond `./api.d.ts`. `defineApiContract<MoreEventsApi>` types it, so a new API member needs both schemas or it refuses to compile. Its builders come from `createApiContractSchemaBuilders('more-events')`, which binds that vendor once for every schema, since the library's default vendor is its own name. It is not `api.ts` because TypeScript would resolve `./api.d.ts` to that file's own declarations.
+- `src/api/more-events-api.ts` — the runtime half: the four event-name constants, the registry contract and its version. `PLUGIN_API_CONTRACT` is `MORE_EVENTS_API_CONTRACT` assigned to `ApiContract` from `@mnaoumov/typescript-lib/api-contract`, which is what checks its schemas are ones the registry accepts, and the plugin publishes that same constant. It **imports the types from `../../api.d.ts`** rather than re-declaring them, so there is one declaration of each.
+- `src/api/more-events-api-impl.ts` — a thin delegate implementing `MoreEventsApi` over the two components below.
+- `src/plugin-lifecycle/plugin-events-component-base.ts` — the snapshot-then-diff machinery both event sources share: take the baseline on load, install the subclass's patch, subscribe, and on each signal diff the last known id-to-name map against a fresh read. It also owns the id-to-`isUserInitiated` map the patches write and the diff consumes, and declares `UserInitiationRecorder` — the one method a patch component is handed, so a patch can never reach the diff, the snapshot or the events.
+- `src/plugin-lifecycle/internal-plugin-patch-component.ts` — patches `enable` / `disable` on the `InternalPlugin` PROTOTYPE, reached through any entry of `app.internalPlugins.plugins` because the class is not exported.
+- `src/plugin-lifecycle/plugins-patch-component.ts` — patches `enablePlugin` / `disablePlugin` on the `app.plugins` PROTOTYPE, typed as `App['plugins']` itself. Not the instance, and not `loadPlugin`: see [plugin-lifecycle.md](./plugin-lifecycle.md) for the harness that deletes both.
+- `src/plugin-lifecycle/core-plugin-events-component.ts` — reads `app.internalPlugins.plugins` (`enabled` flag per entry), subscribes to its `change`.
+- `src/plugin-lifecycle/community-plugin-events-component.ts` — reads `app.plugins.plugins` (entries come and go), subscribes to its `changed`.
+- `src/context-menus/bookmarks/bookmarks-menu-events-component.ts` — relays `bookmarks:bookmarks-menu`, and announces the **Bookmarks** view's empty-area menu as a `MenuAnnouncer`.
+- `src/context-menus/canvas/canvas-menu-events-component.ts` — announces the **Canvas** view's empty-background menu as a `MenuAnnouncer`.
+- `src/context-menus/ribbon/ribbon-menu-events-component.ts` — announces the ribbon's empty-area menu as a `MenuAnnouncer`.
+- `src/context-menus/all-properties/all-properties-menu-events-component.ts` — announces an **All properties** item's menu as a `MenuAnnouncer`.
+- `src/context-menus/web-viewer-history/web-viewer-history-menu-events-component.ts` — announces a **Web viewer** History item's menu as a `MenuAnnouncer`.
+- `src/context-menus/pdf/pdf-thumbnail-menu-events-component.ts` — announces a PDF view's page thumbnail menu as a `MenuAnnouncer`.
+- `src/context-menus/pdf/pdf-outline-menu-events-component.ts` — announces a PDF view's outline item menu as both a `MenuAnnouncer` and a `DeferredMenuAnnouncer`, so `plugin.ts` passes it in both lists.
+- `src/context-menus/pdf/pdf-page-menu-events-component.ts` — announces a PDF view's page menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/pdf/pdf-toolbar-menu-events-component.ts` — announces the PDF toolbar sidebar and display options menus as a `PositionedMenuAnnouncer`.
+- `src/context-menus/pdf/pdf-view.ts` — reaches PDF.js's viewer inside every PDF leaf, for the three PDF announcers.
+- `src/context-menus/sidebar-toggle/sidebar-toggle-menu-events-component.ts` — announces a sidebar toggle button's menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/community-plugin/community-plugin-menu-events-component.ts` — announces a community plugin's **Settings -> Community plugins** row menu as a `DeferredMenuAnnouncer`, and its **More options** button's as a `PositionedMenuAnnouncer`, so `plugin.ts` passes it in both lists.
+- `src/context-menus/callout/callout-menu-events-component.ts` — announces a Live Preview callout's menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/plugin-setting-tab/plugin-setting-tab-menu-events-component.ts` — announces a core or community plugin's Settings sidebar tab menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/table/table-menu-events-component.ts` — announces a Live Preview table cell's menu as a `DeferredMenuAnnouncer` and a table drag handle's menu as a `MenuAnnouncer`, so `plugin.ts` passes it in both lists.
+- `src/context-menus/property/property-value-menu-events-component.ts` — announces a list or tags property value pill's menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/bases/bases-column-menu-events-component.ts` — announces a Bases table column header's menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/property/property-menu-events-component.ts` — announces the menu a property's icon opens as a `MenuAnnouncer`.
+- `src/context-menus/css-snippet/css-snippet-menu-events-component.ts` — announces a CSS snippet row's menu in **Settings -> Appearance** as a `DeferredMenuAnnouncer`.
+- `src/context-menus/external-image/external-image-menu-events-component.ts` — announces a Live Preview external image's menu as a `DeferredMenuAnnouncer`, asked before the table one.
+- `src/context-menus/bases/bases-kanban-column-menu-events-component.ts` — announces a Bases board column's menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/vault/vault-menu-events-component.ts` — announces the vault name's menu at the bottom of the left sidebar as a `DeferredMenuAnnouncer`.
+- `src/context-menus/bases/bases-view-menu-events-component.ts` — announces a Bases view settings page's **More options** menu as a `PositionedMenuAnnouncer`.
+- `src/context-menus/history/history-menu-events-component.ts` — announces a view's back or forward button history menu as a `MenuAnnouncer`.
+- `src/context-menus/workspace/workspace-menu-events-component.ts` — relays Obsidian's own `leaf-menu` and `tab-group-menu`.
+- `src/context-menus/search/search-menu-events-component.ts` — relays Obsidian's own `search:results-menu`.
+- `src/context-menus/markdown/markdown-menu-events-component.ts` — relays Obsidian's own `markdown-viewport-menu` and `markdown-properties-menu`.
+- `src/context-menus/canvas/canvas-toolbar-menu-events-component.ts` — announces the canvas selection toolbar's **Align**, **Line direction** and group background menus as a `PositionedMenuAnnouncer`.
+- `src/context-menus/canvas/canvas-selection.ts` — the plain-data copies of canvas nodes, connections and the selection, shared by the canvas relays and the toolbar announcer.
+- `src/context-menus/canvas/canvas-object-menu-events-component.ts` — relays Obsidian's own `canvas:node-menu`, `canvas:edge-menu`, `canvas:selection-menu` and `canvas:node-connection-drop-menu`, with plain-data copies of their subjects.
+- `src/context-menus/markdown/markdown-editor-leaf.ts` — finds the Markdown leaf whose editor renders an element, for the callout, table and external image announcers.
+- `src/context-menus/menu-patch-component.ts` — the one patch on `Menu.prototype.showAtMouseEvent` and the `showAtPosition` it delegates to, and the four interfaces every "fires none" menu plugs into: `MenuAnnouncer` for a menu shown during its event's dispatch, `DeferredMenuAnnouncer` for one shown after it, with the event path the component's capture-phase window listeners recorded, and `PositionedMenuAnnouncer` for one shown with `showAtPosition` and no event, with the element `setParentElement` anchored it to, and `UnanchoredMenuAnnouncer` for one with neither, whose announcer must know by itself that its menu is being shown. It asks each announcer of the right kind in turn before the original runs, and stops at the first that claims the menu.
+- `src/canvas/canvas-patch-component.ts` — the one patch on the canvas, its selection toolbar and its node base class, announcing the seven canvas events.
+- `src/files/new-file-ready-events-component.ts` — wraps every `obsidian://` action handler and announces `more-events:new-file-ready` for a created file, held until the action that created it has finished.
+- `src/tasks/task-checkbox-events-component.ts` — announces `more-events:task-checkbox-clicked` from window capture and bubble listeners, with no patch.
+- `src/files/file-save-events-component.ts` — brackets text writes through `Vault.modify` without changing the write promise.
+- `src/files/frontmatter-events-component.ts` — diffs independent indexed YAML snapshots, without a patch.
+- `src/commands/command-events-component.ts` — announces successful synchronous command dispatch.
+- `src/context-menus/sync/sync-status-menu-events-component.ts` — announces the **Sync** status icon's menu as both a `DeferredMenuAnnouncer` and a `PositionedMenuAnnouncer`, so `plugin.ts` passes it in both lists.
+- `src/context-menus/sync/sync-files-menu-events-component.ts` — announces the **Sync history** view's menu for a multiple selection as a `DeferredMenuAnnouncer`.
+- `src/context-menus/publish/publish-file-menu-events-component.ts` — announces a **Publish changes** file row's menu as a `DeferredMenuAnnouncer`.
+- `src/context-menus/account-menu-events.desktop-account.integration.test.ts` — the account suite for the three above (**The account suite** in [integration-tests.md](./integration-tests.md)).
+- `src/context-menus/mobile/tab-switcher-menu-events-component.ts` — patches the mobile tab switcher's `showTabManagementMenu`, and announces the menu it shows as a `MenuAnnouncer` and an `UnanchoredMenuAnnouncer`.
+- `src/context-menus/share/share-menu-events-component.ts` — relays Obsidian's own `receive-text-menu` and `receive-files-menu`.
+- `src/context-menus/mobile-menu-events.android.integration.test.ts` — the Android suite for the two above (**The mobile menus** in [mobile.md](./mobile.md)).
+- `src/sync/sync-status-events-component.ts` — announces `more-events:sync-status-changed` from the **Sync** instance's own `status-change`, with no patch.
+- `src/mobile-keyboard/mobile-keyboard-events-component.ts` — relays the mobile app's four native keyboard window events, with no patch.
+- `src/plugin.ts` — wires the components and declares the API through `getPluginApis()`.
