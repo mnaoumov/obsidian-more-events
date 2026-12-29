@@ -19,7 +19,8 @@ import {
 import type {
   DeferredMenuAnnouncer,
   MenuAnnouncer,
-  PositionedMenuAnnouncer
+  PositionedMenuAnnouncer,
+  UnanchoredMenuAnnouncer
 } from './menu-patch-component.ts';
 
 import { MenuPatchComponent } from './menu-patch-component.ts';
@@ -33,6 +34,7 @@ interface Announcers {
   readonly deferredMenuAnnouncers: DeferredMenuAnnouncer[];
   readonly menuAnnouncers: MenuAnnouncer[];
   readonly positionedMenuAnnouncers?: PositionedMenuAnnouncer[];
+  readonly unanchoredMenuAnnouncers?: UnanchoredMenuAnnouncer[];
 }
 
 interface TestApp {
@@ -205,16 +207,28 @@ describe('MenuPatchComponent', () => {
     expect(returned).toBe(menu);
   });
 
-  it('should ask no announcer about a menu shown at a position and anchored to nothing', () => {
+  it('should ask the unanchored announcers in turn, and no other, about a menu shown at a position and anchored to nothing', () => {
     vi.spyOn(Menu.prototype, 'showAtPosition').mockReturnThis();
     const announcer = createAnnouncer([], 'sync', true);
     const positioned = createPositionedAnnouncer([], 'positioned', true);
-    loadComponent({ deferredMenuAnnouncers: [], menuAnnouncers: [announcer], positionedMenuAnnouncers: [positioned] });
+    const calls: string[] = [];
+    const unanchoredMenuAnnouncers = [
+      createUnanchoredAnnouncer(calls, 'first', false),
+      createUnanchoredAnnouncer(calls, 'second', true),
+      createUnanchoredAnnouncer(calls, 'third', true)
+    ];
+    loadComponent({ deferredMenuAnnouncers: [], menuAnnouncers: [announcer], positionedMenuAnnouncers: [positioned], unanchoredMenuAnnouncers });
 
-    createMenuAnchoredTo(null).showAtPosition({ x: 0, y: 0 });
+    const menu = createMenuAnchoredTo(null);
+    menu.showAtPosition({ x: 0, y: 0 });
 
+    expect(calls).toEqual(['first', 'second']);
+    expect(unanchoredMenuAnnouncers[1]?.announceUnanchoredMenu).toHaveBeenCalledExactlyOnceWith(menu);
+
+    createMenuAnchoredTo(createDiv()).showAtPosition({ x: 0, y: 0 });
+    expect(calls).toEqual(['first', 'second']);
+    expect(positioned.announcePositionedMenu).toHaveBeenCalledOnce();
     expect(announcer.announceMenu).not.toHaveBeenCalled();
-    expect(positioned.announcePositionedMenu).not.toHaveBeenCalled();
   });
 
   it('should ask the immediate announcers, with the event, about a menu shown at a position during a contextmenu dispatch', () => {
@@ -280,7 +294,7 @@ describe('MenuPatchComponent', () => {
     announcers: Announcers,
     testApp: TestApp = createApp([])
   ): MenuPatchComponent {
-    const component = new MenuPatchComponent({ app: testApp.app, positionedMenuAnnouncers: [], ...announcers });
+    const component = new MenuPatchComponent({ app: testApp.app, positionedMenuAnnouncers: [], unanchoredMenuAnnouncers: [], ...announcers });
     component.load();
     loadedComponents.push(component);
     return component;
@@ -358,6 +372,15 @@ function createMenuAnchoredTo(parentEl: HTMLElement | null): MenuOriginal {
 function createPositionedAnnouncer(calls: string[], name: string, isClaiming: boolean): PositionedMenuAnnouncer {
   return {
     announcePositionedMenu: vi.fn((_menu: MenuOriginal, _parentEl: HTMLElement) => {
+      calls.push(name);
+      return isClaiming;
+    })
+  };
+}
+
+function createUnanchoredAnnouncer(calls: string[], name: string, isClaiming: boolean): UnanchoredMenuAnnouncer {
+  return {
+    announceUnanchoredMenu: vi.fn((_menu: MenuOriginal) => {
       calls.push(name);
       return isClaiming;
     })

@@ -63,6 +63,12 @@ export interface MenuPatchComponentConstructorParams {
    * any `contextmenu` dispatch, or shown after the dispatch of an event whose path was not recorded.
    */
   readonly positionedMenuAnnouncers: readonly PositionedMenuAnnouncer[];
+
+  /**
+   * The announcers to ask, in order, about each menu shown with `showAtPosition` outside any `contextmenu` dispatch
+   * and anchored to nothing.
+   */
+  readonly unanchoredMenuAnnouncers: readonly UnanchoredMenuAnnouncer[];
 }
 
 /**
@@ -80,6 +86,21 @@ export interface PositionedMenuAnnouncer {
    * @returns `true` when the menu was this announcer's, so no other announcer is asked.
    */
   readonly announcePositionedMenu: (menu: MenuOriginal, parentEl: HTMLElement) => boolean;
+}
+
+/**
+ * One kind of menu that Obsidian shows with `showAtPosition`, with no event and no anchor, without triggering any
+ * event for it, and that a component of this plugin announces instead. Nothing about such a menu names it, so its
+ * announcer has to know by itself that its menu is being shown.
+ */
+export interface UnanchoredMenuAnnouncer {
+  /**
+   * Announces the menu when it is the kind this announcer knows, before it is shown.
+   *
+   * @param menu - The menu about to be shown. It still accepts items.
+   * @returns `true` when the menu was this announcer's, so no other announcer is asked.
+   */
+  readonly announceUnanchoredMenu: (menu: MenuOriginal) => boolean;
 }
 
 /**
@@ -113,8 +134,9 @@ export interface PositionedMenuAnnouncer {
  * `contextmenu` event is still being dispatched, as a view header's history buttons show theirs (`:64819`), the
  * menu goes to the {@link MenuAnnouncer}s with that event, whose `currentTarget` is the listener's element, exactly
  * as a menu shown with `showAtMouseEvent` would. Shown at any other time, as a button's click shows one, it goes to
- * the {@link PositionedMenuAnnouncer}s when it was anchored with `setParentElement`, and that element names it. A
- * submenu, and a menu anchored to nothing, reaches no announcer.
+ * the {@link PositionedMenuAnnouncer}s when it was anchored with `setParentElement`, and that element names it. A menu
+ * anchored to nothing, a submenu included, goes to the {@link UnanchoredMenuAnnouncer}s, which claim it only while they
+ * know their own menu is being shown.
  *
  * **A menu `Menu.forEvent` shows for a click is told apart by its anchor too.** Only `contextmenu` paths are
  * recorded, so a menu shown after the dispatch of any other event has no path, and goes to the
@@ -132,6 +154,7 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
   private lastContextMenuEvent: MouseEvent | null = null;
   private readonly menuAnnouncers: readonly MenuAnnouncer[];
   private readonly positionedMenuAnnouncers: readonly PositionedMenuAnnouncer[];
+  private readonly unanchoredMenuAnnouncers: readonly UnanchoredMenuAnnouncer[];
 
   /**
    * Creates the component.
@@ -144,6 +167,7 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
     this.deferredMenuAnnouncers = params.deferredMenuAnnouncers;
     this.menuAnnouncers = params.menuAnnouncers;
     this.positionedMenuAnnouncers = params.positionedMenuAnnouncers;
+    this.unanchoredMenuAnnouncers = params.unanchoredMenuAnnouncers;
   }
 
   /**
@@ -221,7 +245,11 @@ export class MenuPatchComponent extends MonkeyAroundComponent {
       return;
     }
 
-    this.announceAnchoredMenu(menu);
+    if (menu.parentEl) {
+      this.announceAnchoredMenu(menu);
+      return;
+    }
+    this.unanchoredMenuAnnouncers.some((unanchoredMenuAnnouncer) => unanchoredMenuAnnouncer.announceUnanchoredMenu(menu));
   }
 
   private recordWindow(win: Window): () => void {

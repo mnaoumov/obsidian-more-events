@@ -3,16 +3,14 @@ import type {
   Menu
 } from 'obsidian';
 
-import { ComponentEx } from '@mnaoumov/obsidian-lib/components/component-ex';
+import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
 
-import type { DeferredMenuAnnouncer } from '../menu-patch-component.ts';
+import type {
+  MenuAnnouncer,
+  UnanchoredMenuAnnouncer
+} from '../menu-patch-component.ts';
 
 import { TAB_SWITCHER_MENU_EVENT_NAME } from '../../api/more-events-api.ts';
-
-/**
- * The class of the mobile navigation bar's tab button, the element whose listener builds the menu.
- */
-const TABS_BUTTON_CLASS = 'mobile-navbar-action-tabs';
 
 /**
  * Parameters for the {@link TabSwitcherMenuEventsComponent} constructor.
@@ -25,19 +23,24 @@ export interface TabSwitcherMenuEventsComponentConstructorParams {
 }
 
 /**
- * Publishes the context-menu event of the mobile navigation bar's tab button.
+ * Publishes the event of the mobile tab management menu, which the navigation bar's tab button opens on a long-press
+ * and the chevron button inside the tab switcher on a tap.
  *
- * **That menu fires nothing, so it is announced through {@link DeferredMenuAnnouncer}.** On mobile, the navigation
- * bar builds its tab button once (`.mobile-navbar-action-tabs`, `app.js:144942` in 1.15.0), with one `contextmenu`
- * listener, which a long-press raises, that calls `mobileTabSwitcher.showTabManagementMenu(evt)` (`:145422`). That
- * fills `Menu.forEvent(evt)` with **New tab**, **Undo close tab** and the close items for the most recently active
- * leaf, so the menu is shown on a later task and recognized by the button being on the event's recorded path.
+ * **That menu fires nothing and carries nothing to tell it apart by, so the method that shows it is patched.** Since
+ * Obsidian 1.16 both buttons call `app.mobileTabSwitcher.showTabManagementMenu({ x, y })`, which fills a `new Menu()`
+ * and shows it with `showAtPosition`, with no event and no anchor. With the native interface, which is on by default,
+ * a long-press on the native tab button raises no DOM event either. So this component only marks that the method is
+ * running, and claims the one menu the `Menu` patch sees shown meanwhile.
  *
- * The tab switcher's own chevron button builds the same menu on a CLICK (`:145258`), anchored to nothing, and only
- * `contextmenu` paths are recorded, so that one never reaches this announcer.
+ * It is a {@link MenuAnnouncer} as well as an {@link UnanchoredMenuAnnouncer} because, with the native interface off,
+ * a long-press shows the menu while its `contextmenu` event is still being dispatched.
+ *
+ * The method that fills the menu, `addTabManagementItems`, is not the seam: Obsidian also calls it in the background,
+ * for the menu it prepares for a foldable phone's native side bar.
  */
-export class TabSwitcherMenuEventsComponent extends ComponentEx implements DeferredMenuAnnouncer {
+export class TabSwitcherMenuEventsComponent extends MonkeyAroundComponent implements MenuAnnouncer, UnanchoredMenuAnnouncer {
   private readonly app: App;
+  private isShowing = false;
 
   /**
    * Creates the component.
@@ -50,25 +53,51 @@ export class TabSwitcherMenuEventsComponent extends ComponentEx implements Defer
   }
 
   /**
-   * Announces the tab button's menu.
+   * Announces the tab management menu when it is shown during a `contextmenu` dispatch.
    *
    * @param menu - The menu about to be shown.
-   * @param _mouseEvent - The mouse event it is being shown for.
-   * @param eventPath - The event's recorded path.
-   * @returns `true` when the long-press landed on the navigation bar's tab button.
+   * @returns `true` when the tab switcher is showing its menu.
    */
-  public announceDeferredMenu(menu: Menu, _mouseEvent: MouseEvent, eventPath: readonly EventTarget[]): boolean {
-    const navbarEl = this.app.mobileNavbar?.containerEl;
-    if (!navbarEl) {
+  public announceMenu(menu: Menu): boolean {
+    return this.announceUnanchoredMenu(menu);
+  }
+
+  /**
+   * Announces the tab management menu.
+   *
+   * @param menu - The menu about to be shown.
+   * @returns `true` when the tab switcher is showing its menu.
+   */
+  public announceUnanchoredMenu(menu: Menu): boolean {
+    if (!this.isShowing) {
       return false;
     }
-
-    const isTabsButton = eventPath.some((eventTarget) => eventTarget instanceof HTMLElement && eventTarget.hasClass(TABS_BUTTON_CLASS) && navbarEl.contains(eventTarget));
-    if (!isTabsButton) {
-      return false;
-    }
-
     this.app.workspace.trigger(TAB_SWITCHER_MENU_EVENT_NAME, menu, this.app.workspace.getMostRecentLeaf());
     return true;
+  }
+
+  /**
+   * Installs the patch, on mobile only, as the desktop app has no tab switcher.
+   */
+  public override onload(): void {
+    super.onload();
+
+    const { mobileTabSwitcher } = this.app;
+    if (!mobileTabSwitcher) {
+      return;
+    }
+
+    this.registerMethodPatch({
+      $object: mobileTabSwitcher,
+      methodName: 'showTabManagementMenu',
+      patchHandler: ({ fallback }) => {
+        this.isShowing = true;
+        try {
+          fallback();
+        } finally {
+          this.isShowing = false;
+        }
+      }
+    });
   }
 }
