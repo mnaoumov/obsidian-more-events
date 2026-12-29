@@ -1,11 +1,5 @@
-import type {
-  SyncPluginInstance,
-  SyncView
-} from '@obsidian-typings/obsidian-public-latest';
-import type {
-  EventRef,
-  Menu
-} from 'obsidian';
+import type { SyncView } from '@obsidian-typings/obsidian-public-latest';
+import type { Menu } from 'obsidian';
 import type { CdpConnection } from 'obsidian-integration-testing';
 
 import { getRootFolder } from '@mnaoumov/typescript-dev-toolkit/root';
@@ -93,16 +87,6 @@ interface SyncStatusRecord extends MenuRecord {
   readonly expectedStatus: string;
 }
 
-/**
- * The core **Sync** plugin's instance, with the pause and event members `obsidian-typings` does not declare.
- */
-interface SyncTestPluginInstance extends SyncPluginInstance {
-  readonly getPause: () => boolean;
-  readonly offref: (eventRef: EventRef) => void;
-  readonly on: (name: 'status-change', callback: () => unknown) => EventRef;
-  readonly setPause: (isPaused: boolean) => void;
-}
-
 interface VaultCleanup {
   readonly communityPluginsConfigPath: string;
   readonly pluginFolderPath: string;
@@ -155,7 +139,7 @@ describe('Sync and Publish menu events', () => {
           throw new Error(`Could not load ${pluginId} in the test vault`);
         }
 
-        const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+        const sync = app.internalPlugins.getEnabledPluginById('sync');
         if (!sync) {
           throw new Error('The Sync core plugin is not enabled in the test vault');
         }
@@ -190,7 +174,7 @@ describe('Sync and Publish menu events', () => {
             }
           }
           await app.plugins.disablePlugin(pluginId);
-          const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+          const sync = app.internalPlugins.getEnabledPluginById('sync');
           // The deletions reach the remote vault before the instance goes away.
           await waitUntil({
             message: 'Sync to upload the cleanup',
@@ -315,7 +299,7 @@ async function openSyncStatusMenu(button: 'left' | 'right'): Promise<SyncStatusR
   return await getConnection().evalInObsidian({
     async callback({ app, button: mouseButton, lib, SYNC_STATUS_MENU_EVENT_NAME: eventName }): Promise<SyncStatusRecord> {
       const { clickMouse, waitUntil } = lib;
-      const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+      const sync = app.internalPlugins.getEnabledPluginById('sync');
       const statusIconEl = sync?.statusIconEl;
       if (!sync || !statusIconEl) {
         throw new Error('No Sync status icon');
@@ -366,7 +350,7 @@ async function pauseAndResumeSync(): Promise<SyncPauseRecord> {
       const { waitUntil } = lib;
       // Below the CDP command timeout, so that a missing announcement fails on the assertion rather than the transport.
       const WAIT_TIMEOUT_IN_MS = 20_000;
-      const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+      const sync = app.internalPlugins.getEnabledPluginById('sync');
       if (!sync) {
         throw new Error('The Sync core plugin is not enabled');
       }
@@ -419,7 +403,7 @@ async function reloadSyncCorePlugin(): Promise<SyncReloadRecord> {
       // Below the CDP command timeout, so that a missing announcement fails on the assertion rather than the transport.
       const WAIT_TIMEOUT_IN_MS = 20_000;
       const wrapper = app.internalPlugins.getPluginById('sync');
-      const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+      const sync = app.internalPlugins.getEnabledPluginById('sync');
       if (!wrapper || !sync) {
         throw new Error('The Sync core plugin is not enabled');
       }
@@ -532,7 +516,7 @@ async function rightClickSyncSelection(): Promise<MenuRecord> {
     async callback({ app, lib, notePaths, SYNC_FILES_MENU_EVENT_NAME: eventName }): Promise<MenuRecord> {
       const { clickMouse, waitUntil } = lib;
       const WAIT_TIMEOUT_IN_MS = 90_000;
-      const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+      const sync = app.internalPlugins.getEnabledPluginById('sync');
       if (!sync) {
         throw new Error('The Sync core plugin is not enabled');
       }
@@ -611,7 +595,7 @@ async function writeNoteAndRecordSyncTransitions(): Promise<SyncTransition[]> {
       const { waitUntil } = lib;
       // Below the CDP command timeout, so that a missing announcement fails on the assertion rather than the transport.
       const WAIT_TIMEOUT_IN_MS = 20_000;
-      const sync = app.internalPlugins.getEnabledPluginById('sync') as null | SyncTestPluginInstance;
+      const sync = app.internalPlugins.getEnabledPluginById('sync');
       if (!sync) {
         throw new Error('The Sync core plugin is not enabled');
       }
