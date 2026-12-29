@@ -79,6 +79,7 @@ async function clickViewMoreOptions(): Promise<MenuRecord> {
     }): Promise<MenuRecord> {
       const { clickMouse, waitUntil } = lib;
       const WAIT_TIMEOUT_IN_MS = 8000;
+      const CLOSE_TIMEOUT_IN_MS = 4000;
       const ADDED_ITEM_TITLE = 'Added by a listener';
       const BASE_PATH = 'bases-view-menu-events.base';
       // The toolbar popover is a `.menu` too (`app.js:114692` in 1.15.0), so Obsidian's `Menu` is told apart from it.
@@ -176,6 +177,12 @@ async function clickViewMoreOptions(): Promise<MenuRecord> {
         if (!wasBasesEnabled) {
           basesCorePlugin.disable(false);
         }
+        // The popover outlives its leaf for a moment, and the next suite would take it for its own `.menu`.
+        await waitUntil({
+          message: 'the toolbar popover to close',
+          predicate: () => !activeDocument.body.querySelector('.menu'),
+          timeoutInMilliseconds: CLOSE_TIMEOUT_IN_MS
+        });
       }
     },
     input: {
