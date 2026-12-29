@@ -6,6 +6,6 @@
   "id": "more-events",
   "isDesktopOnly": false,
   "name": "More Events",
-  "version": "1.7.1",
-  "minAppVersion": "1.15.1"
+  "version": "1.8.0",
+  "minAppVersion": "1.16.2"
 }

@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 1.8.0
+
+This release has 3 new features, 4 fixes and 3 documentation changes. 8 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **commands:** add `Request a feature` and `Start a discussion`
+- **workspace:** make more-events:before-link-open cancellable
+- **commands:** add cancellable more-events:command-executing
+
+### Fixed
+
+- **settings:** never save the defaults over settings that could not be read
+- **plugins:** announce an uninstall the vault was too busy to confirm
+- **manifest:** give manifest.json and the README one description
+- **context-menus:** announce the Bases view More options menu on Obsidian 1.16
+
+### Documentation
+
+- add .env.example with every key of .env
+- **demo-vault:** leave the start-note welcome out of the docs site
+- record the 1.7.1 release in AGENTS.md
+
 ## 1.7.1
 
 This release has 2 fixes and 6 documentation changes. 10 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
