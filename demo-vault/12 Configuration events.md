@@ -24,7 +24,7 @@ this.registerEvent(app.workspace.on('more-events:config-changed', (key) => {
 }));
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Demonstrate a configuration change
 ---

@@ -26,14 +26,14 @@ this.registerEvent(app.workspace.on('more-events:sync-status-changed', (status, 
 }));
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Listen for Sync state changes
 ---
 require('/demoSetup.ts').startListeningToSyncStatus(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---

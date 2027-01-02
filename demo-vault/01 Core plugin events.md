@@ -11,7 +11,7 @@ Obsidian tells a plugin nothing useful about its core plugins being turned on an
 
 Start listening. This registers the same two handlers a plugin would register in its own `onload`, and shows a notice for each event:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening
 ---
@@ -22,7 +22,7 @@ Manual equivalent: the two `app.workspace.on(...)` calls from your own plugin.
 
 Now toggle a core plugin. Either open **Settings -> Core plugins** and flip **Canvas**, or press this button, which flips the same toggle:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Toggle the Canvas core plugin
 ---
@@ -31,7 +31,7 @@ await require('/demoSetup.ts').toggleCanvasCorePlugin(app);
 
 A notice should say **Enabled: `Canvas` (canvas), by the user** or **Disabled: `Canvas` (canvas), by the user**. Press it again for the other one. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---

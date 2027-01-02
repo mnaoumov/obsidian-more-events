@@ -8,7 +8,7 @@ Everything a consumer needs is declared in the plugin's repo-root `api.d.ts`, wh
 
 `moreEventsApi.getEnabledCorePluginIds` hands back the ids of every core plugin enabled right now, as a fresh array:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: List the enabled core plugins
 ---
@@ -19,7 +19,7 @@ Manual equivalent: open **Settings -> Core plugins** and read the toggles.
 
 `moreEventsApi.isCorePluginEnabled` answers the same question about one plugin, which is usually the one a caller actually wants:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Is Canvas enabled?
 ---
@@ -34,7 +34,7 @@ Toggle Canvas on [01 Core plugin events](<./01 Core plugin events.md>) and press
 
 `moreEventsApi.getEnabledCommunityPluginIds` is the same read for community plugins, and it answers for the ones that are **loaded** rather than the ones that are ticked in Settings — see [02 Community plugin events](<./02 Community plugin events.md>) for why those two lists are not the same:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: List the loaded community plugins
 ---
@@ -45,7 +45,7 @@ Manual equivalent: open **Settings -> Community plugins** and read the toggles, 
 
 `moreEventsApi.isCommunityPluginEnabled` answers for one plugin. Here it asks about the throwaway plugin the toggle button on [02 Community plugin events](<./02 Community plugin events.md>) flips, so pressing that and then this shows the answer change:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Is the demo community plugin loaded?
 ---
