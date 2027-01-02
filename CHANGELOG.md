@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 1.8.1
+
+This release has 1 fix and 2 documentation changes. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Fixed
+
+- **context-menus:** announce the mobile tab button menu on Obsidian 1.16
+
+### Documentation
+
+- split AGENTS.md into topic files read on demand
+- record the 1.8.0 release in AGENTS.md
+
 ## 1.8.0
 
 This release has 3 new features, 4 fixes and 3 documentation changes. 8 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
