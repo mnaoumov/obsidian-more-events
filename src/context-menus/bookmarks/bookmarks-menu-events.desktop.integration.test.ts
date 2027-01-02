@@ -2,10 +2,7 @@ import type {
   BookmarksPluginInstance,
   InternalPluginNameType
 } from '@obsidian-typings/obsidian-public-latest';
-import type {
-  EventRef,
-  Menu
-} from 'obsidian';
+import type { Menu } from 'obsidian';
 
 import { evalInObsidian } from 'obsidian-integration-testing';
 import { getTemporaryVault } from 'obsidian-integration-testing/vitest-global-setup-plugin';
@@ -124,7 +121,7 @@ async function rightClickInBookmarksView(clickTarget: ClickTarget): Promise<Menu
         menu.addItem((item) => item.setTitle(ADDED_ITEM_TITLE));
       }
 
-      const eventRef: EventRef = clickTargetInput === 'bookmark'
+      const eventRef = clickTargetInput === 'bookmark'
         ? app.workspace.on(bookmarksMenuEventName, (menu, bookmarkItems) => {
           subjects.push(...bookmarkItems.map((bookmarkItem) => bookmarkItem.path ?? ''));
           addTestItem(menu);

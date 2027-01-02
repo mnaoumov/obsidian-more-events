@@ -1,7 +1,4 @@
-import type {
-  App,
-  TFile
-} from 'obsidian';
+import type { App } from 'obsidian';
 
 import { MonkeyAroundComponent } from '@mnaoumov/obsidian-lib/components/monkey-around-component';
 import { noop } from '@mnaoumov/typescript-lib/function';
@@ -70,7 +67,7 @@ export class WorkspaceEventsComponent extends MonkeyAroundComponent {
       methodName: 'detach',
       patchHandler: ({ fallback, originalThis: leaf }) => {
         const isOurs = this.containsLeaf(leaf);
-        const file: null | TFile = leaf.view instanceof FileView ? leaf.view.file : null;
+        const file = leaf.view instanceof FileView ? leaf.view.file : null;
         fallback();
         if (!isOurs) {
           return;
