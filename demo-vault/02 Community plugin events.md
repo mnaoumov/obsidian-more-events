@@ -11,7 +11,7 @@ Obsidian tells a plugin even less about community plugins than it does about cor
 
 Start listening. This registers the same two handlers a plugin would register in its own `onload`, and shows a notice for each event:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening
 ---
@@ -22,7 +22,7 @@ Manual equivalent: the two `app.workspace.on(...)` calls from your own plugin.
 
 Now toggle a community plugin. You can flip any of them in **Settings -> Community plugins**, but this vault has nothing spare to flip — `More Events` publishes the events and `CodeScript Toolkit` runs these buttons — so this button brings its own. On first press it writes a do-nothing plugin into the vault and loads it; on the next press it unloads it again:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Toggle the demo community plugin
 ---
@@ -31,7 +31,7 @@ await require('/demoSetup.ts').toggleDemoCommunityPlugin(app);
 
 A notice should say **Enabled: `More Events Demo Plugin` (more-events-demo-plugin), programmatically** or **Disabled: ..., programmatically**. It says *programmatically* rather than *by the user* on purpose — see below. Press it again for the other one. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---
@@ -79,7 +79,7 @@ A missing manifest is confirmed asynchronously against its recorded plugin folde
 
 This button installs the throwaway demo plugin if needed, listens for removal, and uninstalls only that fixture:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Uninstall the demo plugin
 ---

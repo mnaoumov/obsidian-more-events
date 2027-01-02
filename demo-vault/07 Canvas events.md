@@ -18,7 +18,7 @@ Obsidian's canvas tells a plugin nothing about what happens on it: not when the 
 
 Open the demo canvas:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the demo canvas
 ---
@@ -27,7 +27,7 @@ await require('/demoSetup.ts').openDemoCanvas(app);
 
 Start listening. This shows a notice for each event, and adds an info button to the toolbar above a selection:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening
 ---
@@ -38,7 +38,7 @@ Manual equivalent: the six `on(...)` calls from your own plugin. The buttons lea
 
 Now click a card, drag it, double-click it to edit it, press the toolbar's new info button, and pan or zoom the canvas. The canvas's settings button, at its top right, has the **Read-only** item. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---

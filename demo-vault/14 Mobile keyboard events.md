@@ -31,14 +31,14 @@ this.registerEvent(app.workspace.on('more-events:mobile-keyboard-shown', ({ keyb
 }));
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Listen for the keyboard
 ---
 require('/demoSetup.ts').startListeningToMobileKeyboard(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---

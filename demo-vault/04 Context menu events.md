@@ -67,7 +67,7 @@ The full declarations are in [`api.d.ts`](https://github.com/mnaoumov/obsidian-m
 
 First, a bookmark to right-click. This bookmarks this note and opens the **Bookmarks** view in the left sidebar:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Show the bookmarks view
 ---
@@ -78,7 +78,7 @@ Manual equivalent: **Bookmark...** from this note's menu, then the bookmark icon
 
 Then start listening. This registers the two handlers a plugin would register in its own `onload`, and each adds one item to its menu:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening
 ---
@@ -87,7 +87,7 @@ require('/demoSetup.ts').startListeningToBookmarksMenus(app);
 
 Now right-click the bookmark: the menu has a **Describe these bookmarks (added by a listener)** item, and clicking it shows what the listener was told. Select several bookmarks with Ctrl or Shift and right-click again, and it describes all of them. Then right-click the empty area below the last bookmark: Obsidian's **New group** is followed by **Added by a listener to the empty area**. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---
@@ -98,7 +98,7 @@ require('/demoSetup.ts').stopListeningToBookmarksMenus();
 
 First, a canvas to right-click, with two cards, a connection between them and a group with a background. This opens the demo canvas in a new tab, turning the **Canvas** core plugin back on first if the toggle on [01 Core plugin events](<./01 Core plugin events.md>) left it off:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the demo canvas
 ---
@@ -109,7 +109,7 @@ Manual equivalent: open `_assets/Context menu demo.canvas` from the file explore
 
 Then start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the canvas and ribbon menus
 ---
@@ -118,7 +118,7 @@ require('/demoSetup.ts').startListeningToCanvasAndRibbonMenus(app);
 
 Now right-click the empty canvas, away from the cards: below Obsidian's own items is **Where did I click? (added by a listener)**, and clicking it shows the point in canvas coordinates. Right-click a card: below Obsidian's **Zoom to selection** is **Which node is this? (added by a listener)**. Right-click the connection between the cards: below **Follow connection** is **What does this connect? (added by a listener)**. Select both cards with Shift and right-click one: below **Create group** is **What is selected? (added by a listener)**. Hover a card, drag from the small circle on one of its edges and let go on empty canvas: below **Add note from vault** is **Where was this dropped? (added by a listener)**. With both cards still selected, click **Align** in the toolbar above them: below Obsidian's alignment items is **What will this act on? (added by a listener)**. Click the connection alone and then **Line direction** in its toolbar, or click the label of the group below the cards and then its background button (the picture icon): each menu carries the same item. Then right-click the ribbon on the far left, in the gap below its icons: Obsidian's **Hide ribbon** is joined by **Added by a listener to the ribbon**. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the canvas and ribbon menus
 ---
@@ -129,7 +129,7 @@ require('/demoSetup.ts').stopListeningToCanvasAndRibbonMenus();
 
 First, a property and a visited page to right-click. This note carries a `demo-status` property for the first. This opens the **All properties** view and the **Web viewer**'s History view in the left sidebar, turning the **Web viewer** core plugin on and giving an empty history one entry, `https://obsidian.md/`:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Show the All properties and History views
 ---
@@ -140,7 +140,7 @@ Manual equivalent: **All properties** from the command palette; then turn on **W
 
 Then start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the All properties and History menus
 ---
@@ -149,7 +149,7 @@ require('/demoSetup.ts').startListeningToAllPropertiesAndHistoryMenus(app);
 
 Now right-click `demo-status` in **All properties**: below Obsidian's **Rename** and **Delete** is **Name these properties (added by a listener)**. Select several properties with Ctrl or Shift and right-click one of them, and it names them all. Then right-click the page in the History view: below **Copy URL** is **Which page is this? (added by a listener)**. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the All properties and History menus
 ---
@@ -160,7 +160,7 @@ require('/demoSetup.ts').stopListeningToAllPropertiesAndHistoryMenus();
 
 A PDF open in its own tab has menus that fire nothing: the toolbar's sidebar and display options, a page thumbnail's, an outline entry's and a page's own. First, a PDF to right-click. This opens a three-page demo PDF in a new tab, with its thumbnail sidebar open:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the demo PDF
 ---
@@ -171,7 +171,7 @@ Manual equivalent: open `_assets/Context menu demo.pdf` from the file explorer, 
 
 Then start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the PDF menus
 ---
@@ -180,7 +180,7 @@ require('/demoSetup.ts').startListeningToPdfMenus(app);
 
 Click the chevron next to the sidebar toggle, then the one next to zoom-in: each options menu gains **Which PDF is this? (added by a listener)**. That item names the PDF whose toolbar you clicked. Embedded PDFs are not announced. Now right-click the thumbnail of page 2: below Obsidian's **Copy link to page 2** is **Which page is this? (added by a listener)**, and clicking it names the PDF and the page. Switch the sidebar to the outline with the button at its top and right-click **Part 2**: below **Copy link to "Part 2"** is **Which outline entry is this? (added by a listener)**. Then select some text on a page and right-click it: below Obsidian's **Copy** and quote items is **Which page is this? (added by a listener)** again, on the desktop app only, as Obsidian shows a page no menu on mobile. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the PDF menus
 ---
@@ -191,7 +191,7 @@ require('/demoSetup.ts').stopListeningToPdfMenus();
 
 These two menus are shown a moment after the right-click rather than during it, which is the harder case for `More Events` to recognize. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the sidebar toggle and community plugin menus
 ---
@@ -200,7 +200,7 @@ require('/demoSetup.ts').startListeningToSidebarToggleAndCommunityPluginMenus(ap
 
 Now right-click the button at the top of the left sidebar that opens and closes it: below Obsidian's **Left sidebar** and **Ribbon** is **Which sidebar is this? (added by a listener)**. Then open **Settings -> Community plugins** and right-click `More Events` in the list of installed plugins: below Obsidian's **Uninstall** is **Which plugin is this? (added by a listener)**. The three-dot **More options** button on the same row opens the same menu with the same item. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the sidebar toggle and community plugin menus
 ---
@@ -211,7 +211,7 @@ require('/demoSetup.ts').stopListeningToSidebarToggleAndCommunityPluginMenus();
 
 These are shown a moment after the right-click too. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the callout and plugin settings tab menus
 ---
@@ -225,7 +225,7 @@ Now, in Live Preview, right-click the callout below: below Obsidian's **Edit** a
 
 Then open **Settings** and right-click a plugin's tab in the sidebar, such as **File recovery** under **Core plugins** or one of your own under **Community plugins**: below Obsidian's **Reveal in plugin list** is **Which plugin is this? (added by a listener)**. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the callout and plugin settings tab menus
 ---
@@ -236,7 +236,7 @@ require('/demoSetup.ts').stopListeningToCalloutAndPluginSettingTabMenus();
 
 A table cell's menu is shown a moment after the right-click as well, and a drag handle's is shown twice, once at once and once a moment later. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the table menus
 ---
@@ -253,7 +253,7 @@ Now, in Live Preview, right-click a cell of the table below that you are not typ
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the table menus
 ---
@@ -264,7 +264,7 @@ require('/demoSetup.ts').stopListeningToTableMenus();
 
 These two menus are also shown a moment after the right-click. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the property value and Bases column menus
 ---
@@ -273,7 +273,7 @@ require('/demoSetup.ts').startListeningToPropertyValueAndBasesColumnMenus(app);
 
 Now right-click one of the values of `demo-topics` in this note's properties, at the top: below Obsidian's **Edit**, **Copy** and **Remove from list** is **Which value is this? (added by a listener)**, and clicking it names the property, the value and its place in the list. Then open the demo base and right-click a column header of its table: below Obsidian's **Hide column** and the sort items is **Which column is this? (added by a listener)**.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the demo base
 ---
@@ -282,7 +282,7 @@ await require('/demoSetup.ts').openDemoBase(app);
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the property value and Bases column menus
 ---
@@ -293,7 +293,7 @@ require('/demoSetup.ts').stopListeningToPropertyValueAndBasesColumnMenus();
 
 A property's own menu opens from its icon, on a click as well as a right-click, and a CSS snippet's row has a menu in **Settings -> Appearance -> CSS snippets** on the desktop app. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the property and CSS snippet menus
 ---
@@ -304,7 +304,7 @@ Now click the icon beside `demo-topics` in this note's properties, at the top: b
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the property and CSS snippet menus
 ---
@@ -315,7 +315,7 @@ require('/demoSetup.ts').stopListeningToPropertyAndCssSnippetMenus();
 
 These two menus are shown a moment after the right-click too. The image below is embedded from a URL rather than from the vault, a `data:` URL, so it shows with no network; an image from the vault already fires Obsidian's own `file-menu` and is not announced again. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the external image and board column menus
 ---
@@ -328,7 +328,7 @@ Now, in Live Preview, right-click the image below: below Obsidian's **Copy image
 
 Then open the demo base's board and right-click a column's empty area, below its cards: below Obsidian's **Add item**, **Hide column** and **Edit columns** is **Which column is this? (added by a listener)**, and clicking it names the value the column groups by.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the demo base's board
 ---
@@ -337,7 +337,7 @@ await require('/demoSetup.ts').openDemoBase(app, 'Demo board');
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the external image and board column menus
 ---
@@ -348,7 +348,7 @@ require('/demoSetup.ts').stopListeningToExternalImageAndBasesKanbanColumnMenus()
 
 This menu opens on a click, not a right-click, and a moment later, so `More Events` tells it apart by the button it hangs from. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the Bases view menu
 ---
@@ -357,7 +357,7 @@ require('/demoSetup.ts').startListeningToBasesViewMenu(app);
 
 Then open the demo base, right-click the views button at the left of its toolbar to open the settings of the view it shows, and click the **More options** button beside the settings' title: below Obsidian's **Set as default view**, **Duplicate view** and **Delete view** is **Which view is this? (added by a listener)**, and clicking it names the view.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Open the demo base to try its view settings
 ---
@@ -366,7 +366,7 @@ await require('/demoSetup.ts').openDemoBase(app, 'Demo board');
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the Bases view menu
 ---
@@ -377,7 +377,7 @@ require('/demoSetup.ts').stopListeningToBasesViewMenu();
 
 The vault name's and the back arrow's menus raise nothing in Obsidian, while a tab's and a tab group's raise events of Obsidian's own that it documents nowhere, which `More Events` relays. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the vault name, history, tab and tab group menus
 ---
@@ -388,7 +388,7 @@ Now right-click the vault name at the bottom of the left sidebar, on the desktop
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the vault name, history, tab and tab group menus
 ---
@@ -399,7 +399,7 @@ require('/demoSetup.ts').stopListeningToVaultAndTabMenus();
 
 These three raise events of Obsidian's own that it documents nowhere, which `More Events` relays. Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening to the note margin, Properties and Search menus
 ---
@@ -410,7 +410,7 @@ Now right-click this note's margin, beside or below its text: below Obsidian's *
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to the note margin, Properties and Search menus
 ---
@@ -463,7 +463,7 @@ The vault name menu, the back and forward history menus, the bookmarks empty-are
 
 The vault name and the empty area below the File Explorer files both stand for the vault root. This event receives the menu and a plain string: `vault-name` or `empty-area`. Enable **Files** in the left sidebar, then start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Listen to File Explorer root menus
 ---
@@ -474,7 +474,7 @@ Right-click either spot. Choose the added item to see which spot opened it. With
 
 The shared `obsidian-lib` component owns one installation across subscribers, including separately bundled library copies. Unloading either plugin leaves the other working. This event does not itself request that the root be presented as an ordinary folder.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening to File Explorer root menus
 ---

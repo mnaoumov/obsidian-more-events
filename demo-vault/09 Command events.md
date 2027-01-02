@@ -27,7 +27,7 @@ Every cancellable before-event of `More Events` takes the same `Cancellation` as
 
 This button blocks Obsidian's `Toggle bold` command until it is pressed again:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Block Toggle bold
 ---
@@ -38,7 +38,7 @@ require('/demoSetup.ts').toggleBlockingBold(app);
 
 Start listening, then run any command from the palette or its keyboard shortcut:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Listen for commands
 ---
@@ -47,14 +47,14 @@ require('/demoSetup.ts').startListeningToCommands(app);
 
 This button dispatches Obsidian's Save command. It produces a command notice even when the note is clean; [save events](<./06 File events.md>) require changed content:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Dispatch Save
 ---
 app.commands.executeCommandById('editor:save-file');
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening for commands
 ---

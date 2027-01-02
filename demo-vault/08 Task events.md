@@ -12,7 +12,7 @@ Obsidian toggles a task when its checkbox is clicked, and tells a plugin nothing
 
 Start listening:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening
 ---
@@ -37,7 +37,7 @@ Now click these checkboxes, here in Live Preview, then again in Reading view. A 
 
 Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---

@@ -19,14 +19,14 @@ The property change event, `more-events:frontmatter-changed`, carries `{ oldValu
 
 Start listening, then edit a note and save it manually or let autosave run. Change a property to see its old and new values in a notice:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Listen for saves and property changes
 ---
 require('/demoSetup.ts').startListeningToFileChanges(app);
 ```
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening for file changes
 ---
@@ -37,7 +37,7 @@ require('/demoSetup.ts').stopListeningToFileChanges();
 
 Start listening. This registers a handler for the event and, for comparison, one for Obsidian's own `create`, and shows a notice for each with the size of the file at that moment:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Start listening
 ---
@@ -48,7 +48,7 @@ Manual equivalent: the two `on(...)` calls from your own plugin.
 
 Now create a note the way an `obsidian://new` link does. The button creates `New file ready demo.md`, replacing it when it is already there:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Create a note through obsidian://new
 ---
@@ -57,7 +57,7 @@ await require('/demoSetup.ts').createNoteThroughObsidianUri(app);
 
 The `create` notice should say the note holds **0 bytes**, and the `more-events:new-file-ready` notice that it holds its content. Then stop:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening
 ---

@@ -40,7 +40,7 @@ this.registerEvent(app.workspace.on('more-events:markdown-preview-rendered', (le
 
 Open two tabs of this note, switch tabs, switch between Reading and editing view, and close one tab. Each subscription reports the subject of the action. [Index readiness](<./11 Index readiness.md>) is a separate signal: a rendered note does not imply that every file in the vault has been indexed.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Listen for workspace events
 ---
@@ -49,7 +49,7 @@ require('/demoSetup.ts').startListeningToWorkspaceEvents(app);
 
 Manual equivalent: register the subscriptions above in a listening plugin.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Stop listening for workspace events
 ---
@@ -76,7 +76,7 @@ this.registerEvent(
 
 This button blocks links to [Index readiness](<./11 Index readiness.md>) until it is pressed again. While it is on, click that link: a notice says it was cancelled, and this note stays open.
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Block links to Index readiness
 ---

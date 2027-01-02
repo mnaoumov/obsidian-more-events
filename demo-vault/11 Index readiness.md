@@ -22,7 +22,7 @@ Further edits are indexed normally and do not repeat this event. It does not mea
 
 This button subscribes first, then reloads `More Events` and waits for its one readiness announcement:
 
-```code-button
+```codescript-toolkit-button
 ---
 caption: Reload and observe index readiness
 ---
